@@ -124,5 +124,39 @@ if(typeof THREE==='undefined'){
   const strips=[];
   function strip(step){const g=new THREE.Group();scene.add(g);strips.push({g,step});return g;}
   const treeGroup=strip(100),poleGroup=
+  // ... конец функции buildWorld()
+    if(loaded['panelka.glb']){
+      const src=loaded['panelka.glb'].clone(true);
+      const big=src.getObjectByName('Object_32');
+      if(big&&big.parent)big.parent.remove(big);
+      const house=fitH(src,18);
+      for(let z=-560;z<200;z+=140){
+        const h=house.clone(true);
+        h.position.set(35,0,z);
+        houseGroup.add(h);
+      }
+    }
+  } // <-- закрываем buildWorld()
 
+  // 1. Исправляем путь к Draco (вставьте вместо старого setDecoderPath)
+  // dracoLoader.setDecoderPath('https://gstatic.com');
+
+  // 2. Запускаем загрузку всех моделей и старт сцены
+  (async function init(){
+    for(let i=0;i<FILES.length;i++){
+      statusLog.textContent=`Скачано моделей: ${i} из ${FILES.length} (${FILES[i]})`;
+      loaded[FILES[i]]=await loadModel(FILES[i],i+1);
+    }
+    statusLog.textContent="Готово!";
+    buildWorld();
+    buildTrain(selectedType);
+    
+    // Скрываем экран загрузки депо (проверьте ID вашего оверлея в HTML)
+    const loader = $('loader') || $('loadingScreen');
+    if(loader) loader.style.display = 'none';
+  })();
+} // <-- закрываем блок else (если THREE загружен)
+</script>
+
+  
  
