@@ -219,13 +219,23 @@ function animate(now){
   sleepers.position.z=travelled%1.5;strips.forEach(s=>s.g.position.z=travelled%s.step);
   $('spd').textContent=Math.round(speed);updateAudio(speed);orbit.update();renderer.render(scene,camera);
 }
-animate(performance.now());
-
 (async function init(){
-  for(let i=0;i<FILES.length;i++){const f=FILES.at(i);statusLog.textContent='Скачано моделей: '+i+' из '+FILES.length+' ('+f+')';loaded[f]=await loadModel(f,i+1);}
-  buildWorld();buildTrain(selectedType);$('loading').style.display='none';$('start').style.display='flex';
+  try {
+    buildWorld();
+    buildTrain(selectedType);
+    $('loading').style.display = 'none';
+    $('start').style.display = 'flex';
+    for(let i=0;i<FILES.length;i++){
+      const f=FILES.at(i);
+      loaded[f]=await loadModel(f,i+1);
+    }
+    buildWorld();
+    buildTrain(selectedType);
+  } catch(e) {
+    statusLog.innerHTML='<span style="color:#ff5252">Ошибка: '+e.message+'</span>';
+  }
 })();
 }
 </script>
 </body>
-</html>
+    </html>
