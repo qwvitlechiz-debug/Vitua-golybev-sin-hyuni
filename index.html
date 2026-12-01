@@ -3,438 +3,238 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Железнодорожный симулятор — Выбор состава</title>
+<title>Железнодорожный симулятор</title>
 <style>
-  body { margin: 0; overflow: hidden; background: #87CEEB; font-family: Arial, sans-serif; touch-action: none; user-select: none; }
-  #ui { position: fixed; bottom: 20px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 20px; z-index: 10; pointer-events: none; }
-  #ui button { pointer-events: auto; width: 85px; height: 85px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.6); background: rgba(20,60,120,0.75); color: white; font-weight: bold; font-size: 14px; touch-action: none; backdrop-filter: blur(4px); cursor: pointer; }
-  #ui button:active { background: rgba(40,110,200,0.95); transform: scale(0.95); }
-  #btnBrake { background: rgba(160, 30, 30, 0.75) !important; }
-  #btnHorn { position: fixed; right: 25px; bottom: 120px; width: 65px; height: 65px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.6); background: rgba(210,90,0,0.85); color: white; font-size: 24px; z-index: 10; pointer-events: auto; cursor: pointer; }
-  #hud { position: fixed; top: 10px; left: 10px; color: white; text-shadow: 1px 1px 2px black; font-size: 16px; font-weight: bold; background: rgba(0,0,0,0.6); padding: 12px 16px; border-radius: 10px; z-index: 10; pointer-events: none; line-height: 1.5; }
-  #btnFlip { position: fixed; top: 10px; right: 10px; z-index: 10; padding: 10px 14px; border-radius: 10px; border: 2px solid rgba(255,255,255,0.6); background: rgba(0,0,0,0.6); color: white; font-size: 14px; cursor: pointer; }
-  #radioMsg { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); color: #ffeb3b; font-size: 16px; font-weight: bold; background: rgba(0,0,0,0.85); padding: 10px 20px; border-radius: 10px; display: none; z-index: 15; border: 2px solid #ffeb3b; text-align: center; }
-  #start { position: fixed; inset: 0; background: rgba(15, 20, 30, 0.92); color: white; display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 20; text-align: center; padding: 20px; }
-  .train-cards { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; margin: 20px 0; max-width: 750px; }
-  .card { background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 15px; width: 200px; cursor: pointer; transition: 0.2s; }
-  .card:hover { background: rgba(255,255,255,0.15); }
-  .card.selected { border-color: #4caf50; background: rgba(76, 175, 80, 0.2); transform: translateY(-4px); }
-  .card h3 { margin: 0 0 8px 0; font-size: 18px; color: #fff; }
-  .card p { margin: 0; font-size: 13px; color: #ccc; line-height: 1.4; }
-  #btnStart { margin-top: 10px; padding: 15px 45px; font-size: 20px; background: #2e7d32; color: white; border: none; border-radius: 30px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.4); }
-  #btnStart:hover { background: #388e3c; }
-  #loading { position: fixed; inset: 0; background: #111; color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 50; font-size: 20px; text-align: center; padding: 20px; }
-  #statusLog { font-size: 14px; color: #aaa; margin-top: 15px; }
+  body { margin:0; overflow:hidden; background:#87CEEB; font-family:Arial,sans-serif; touch-action:none; user-select:none; }
+  canvas { display:block; touch-action:none; }
+  #ui { position:fixed; bottom:20px; left:0; right:0; display:flex; justify-content:space-between; padding:0 20px; z-index:10; pointer-events:none; }
+  #ui button { pointer-events:auto; width:85px; height:85px; border-radius:50%; border:3px solid rgba(255,255,255,.6); background:rgba(20,60,120,.75); color:#fff; font-weight:bold; font-size:14px; cursor:pointer; touch-action:none; }
+  #ui button:active { background:rgba(40,110,200,.95); transform:scale(.95); }
+  #btnBrake { background:rgba(160,30,30,.75) !important; }
+  #btnHorn { position:fixed; right:25px; bottom:120px; width:65px; height:65px; border-radius:50%; border:3px solid rgba(255,255,255,.6); background:rgba(210,90,0,.85); color:#fff; font-size:24px; z-index:10; cursor:pointer; }
+  #hud { position:fixed; top:10px; left:10px; color:#fff; text-shadow:1px 1px 2px #000; font-size:16px; font-weight:bold; background:rgba(0,0,0,.6); padding:12px 16px; border-radius:10px; z-index:10; pointer-events:none; line-height:1.5; }
+  #btnFlip { position:fixed; top:10px; right:10px; z-index:10; padding:10px 14px; border-radius:10px; border:2px solid rgba(255,255,255,.6); background:rgba(0,0,0,.6); color:#fff; font-size:14px; cursor:pointer; }
+  #radioMsg { position:fixed; top:70px; left:50%; transform:translateX(-50%); color:#ffeb3b; font-weight:bold; background:rgba(0,0,0,.85); padding:10px 20px; border-radius:10px; display:none; z-index:15; border:2px solid #ffeb3b; text-align:center; }
+  #start { position:fixed; inset:0; background:rgba(15,20,30,.92); color:#fff; display:none; flex-direction:column; align-items:center; justify-content:center; z-index:20; text-align:center; padding:20px; overflow:auto; }
+  .train-cards { display:flex; gap:15px; flex-wrap:wrap; justify-content:center; margin:16px 0; max-width:750px; }
+  .card { background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.2); border-radius:12px; padding:15px; width:200px; cursor:pointer; transition:.2s; }
+  .card.selected { border-color:#4caf50; background:rgba(76,175,80,.2); transform:translateY(-4px); }
+  .card h3 { margin:0 0 8px; font-size:18px; } .card p { margin:0; font-size:13px; color:#ccc; line-height:1.4; }
+  #wag { display:flex; align-items:center; gap:14px; font-size:18px; margin-bottom:6px; }
+  #wag button { width:46px; height:46px; border-radius:50%; border:2px solid #fff; background:transparent; color:#fff; font-size:24px; cursor:pointer; }
+  #btnStart { margin-top:10px; padding:15px 45px; font-size:20px; background:#2e7d32; color:#fff; border:none; border-radius:30px; font-weight:bold; cursor:pointer; }
+  #loading { position:fixed; inset:0; background:#111; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:50; font-size:20px; text-align:center; padding:20px; }
+  #statusLog { font-size:14px; color:#aaa; margin-top:15px; }
 </style>
 </head>
 <body>
-
-<div id="loading">
-  <div>Подготовка депо... ⏳</div>
-  <div id="statusLog">Загрузка 3D-движка...</div>
-</div>
-
-<div id="hud">
-  Состав: <span id="hudTrainName">2ТЭ116</span><br>
-  Скорость: <span id="spd">0</span> / <span id="maxSpdHud">90</span> км/ч
-</div>
+<div id="loading"><div>Подготовка депо... ⏳</div><div id="statusLog">Загрузка 3D-движка...</div></div>
+<div id="hud">Состав: <span id="hudTrainName"></span><br>Скорость: <span id="spd">0</span> / <span id="maxSpdHud">90</span> км/ч<br><span style="font-size:12px;font-weight:normal">Камера: тяни пальцем / колесо мыши</span></div>
 <button id="btnFlip">↔ Развернуть модель</button>
 <div id="radioMsg">📻 Диспетчер: Путь свободен, зелёный!</div>
-
-<div id="ui">
-  <button id="btnBrake">ТОРМОЗ</button>
-  <button id="btnGas">ГАЗ</button>
-</div>
+<div id="ui"><button id="btnBrake">ТОРМОЗ</button><button id="btnGas">ГАЗ</button></div>
 <button id="btnHorn">📯</button>
 
 <div id="start">
   <h1>Выбери свой состав</h1>
-  <div class="train-cards" id="trainCards">
-    <div class="card selected" data-type="freight">
-      <h3>🚂 2ТЭ116 (Грузовой)</h3>
-      <p>Мощный тепловоз + 6 грузовых вагонов. Медленный разгон, макс. 90 км/ч.</p>
-    </div>
-    <div class="card" data-type="passenger">
-      <h3>🚆 ЭП2К (Пассажирский)</h3>
-      <p>Электровоз + 4 купейных вагона. Средний разгон, макс. 140 км/ч.</p>
-    </div>
-    <div class="card" data-type="express">
-      <h3>🚄 ЭВС1 «Сапсан»</h3>
-      <p>Скоростной экспресс (5 вагонов). Быстрый разгон, макс. 250 км/ч.</p>
-    </div>
+  <div class="train-cards">
+    <div class="card selected" data-type="freight"><h3>🚂 2ТЭ116 (Грузовой)</h3><p>Тепловоз + грузовые вагоны. Медленный разгон, макс. 90 км/ч.</p></div>
+    <div class="card" data-type="passenger"><h3>🚆 ЭД4М (Электричка)</h3><p>Моторвагонный состав из вагонов-электричек. Макс. 130 км/ч.</p></div>
+    <div class="card" data-type="express"><h3>🚄 ЭВС1 «Сапсан»</h3><p>Скоростной экспресс. Быстрый разгон, макс. 250 км/ч.</p></div>
   </div>
+  <div id="wag"><span>Вагонов:</span><button id="wMinus">−</button><b id="wCount">6</b><button id="wPlus">+</button></div>
   <button id="btnStart">ПОЕХАЛИ</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-
 <script>
 if (typeof THREE === 'undefined') {
-  document.getElementById('loading').innerHTML = "Ошибка загрузки 3D-движка. Проверь подключение к интернету.";
+  document.getElementById('loading').innerHTML = "Ошибка загрузки 3D-движка. Проверь интернет.";
 } else {
   const TRAINS = {
-    freight:   { name: "2ТЭ116 (Грузовой)",   maxSpeed: 90,  accel: 8,  brake: 18, wagonsCount: 6, locoColor: 0x1b5e20, wagonColor: 0x6d4c41, isStreamlined: false },
-    passenger: { name: "ЭП2К (Пассажирский)", maxSpeed: 140, accel: 15, brake: 28, wagonsCount: 4, locoColor: 0xb71c1c, wagonColor: 0x1565c0, isStreamlined: false },
-    express:   { name: "ЭВС1 «Сапсан»",       maxSpeed: 250, accel: 30, brake: 45, wagonsCount: 5, locoColor: 0xeeeeee, wagonColor: 0xe0e0e0, isStreamlined: true }
+    freight:   { name:"2ТЭ116 (Грузовой)",   maxSpeed:90,  accel:8,  brake:18, wagons:6, locoColor:0x1b5e20, wagonColor:0x6d4c41, streamlined:false },
+    passenger: { name:"ЭД4М (Электричка)",   maxSpeed:130, accel:15, brake:28, wagons:5, locoColor:0xb71c1c, wagonColor:0x1565c0, streamlined:false },
+    express:   { name:"ЭВС1 «Сапсан»",       maxSpeed:250, accel:30, brake:45, wagons:5, locoColor:0xeeeeee, wagonColor:0xe0e0e0, streamlined:true }
   };
+  const RAIL = 'railway_track_train_route_railway_parts_rail.glb';
+  const MODELS = { freight:{ loco:'2te116-.glb' }, passenger:{ car:'rzd_train.glb' }, express:{} };
+  const FILES = ['2te116-.glb','rzd_train.glb','panelka.glb',RAIL];
 
-  let selectedType = 'freight';
-  let speed = 0;            // км/ч
-  let isGas = false, isBrake = false, gameStarted = false;
-  let travelled = 0;        // метры
+  let selectedType='freight', wagons=6, speed=0, isGas=false, isBrake=false, gameStarted=false, travelled=0, flipModels=false;
 
-  // --- Звук ---
-  let audioCtx = null, engineOsc = null, engineGain = null;
-  function initAudio() {
-    if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    audioCtx = new AC();
-    engineOsc = audioCtx.createOscillator();
-    engineOsc.type = 'sawtooth';
-    engineOsc.frequency.value = 40;
-    const filter = audioCtx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 250;
-    engineGain = audioCtx.createGain();
-    engineGain.gain.value = 0;
-    engineOsc.connect(filter);
-    filter.connect(engineGain);
-    engineGain.connect(audioCtx.destination);
-    engineOsc.start();
+  let audioCtx=null, engineOsc=null, engineGain=null;
+  function initAudio(){
+    if(audioCtx){ if(audioCtx.state==='suspended') audioCtx.resume(); return; }
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    audioCtx=new AC(); engineOsc=audioCtx.createOscillator(); engineOsc.type='sawtooth'; engineOsc.frequency.value=40;
+    const f=audioCtx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=250;
+    engineGain=audioCtx.createGain(); engineGain.gain.value=0;
+    engineOsc.connect(f); f.connect(engineGain); engineGain.connect(audioCtx.destination); engineOsc.start();
   }
-  function updateAudio(spd) {
-    if (!audioCtx) return;
-    engineOsc.frequency.setTargetAtTime(40 + spd * 1.2, audioCtx.currentTime, 0.2);
-    engineGain.gain.setTargetAtTime(Math.min(0.35, spd * 0.005 + 0.02), audioCtx.currentTime, 0.2);
-  }
-  function playHorn() {
-    initAudio();
-    if (!audioCtx) return;
-    const t = audioCtx.currentTime;
-    const freqs = selectedType === 'express' ? [370, 466] : [220, 277];
-    freqs.forEach(freq => {
-      const osc = audioCtx.createOscillator();
-      osc.type = 'sawtooth';
-      osc.frequency.value = freq;
-      const gain = audioCtx.createGain();
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(0.1, t + 0.08);
-      gain.gain.setValueAtTime(0.1, t + 0.7);
-      gain.gain.linearRampToValueAtTime(0, t + 0.9);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(t);
-      osc.stop(t + 0.9);
-    });
+  function updateAudio(v){ if(!audioCtx) return;
+    engineOsc.frequency.setTargetAtTime(40+v*1.2,audioCtx.currentTime,.2);
+    engineGain.gain.setTargetAtTime(Math.min(.35,v*.005+.02),audioCtx.currentTime,.2); }
+  function playHorn(){
+    initAudio(); if(!audioCtx) return; const t=audioCtx.currentTime;
+    (selectedType==='express'?[370,466]:[220,277]).forEach(fr=>{
+      const o=audioCtx.createOscillator(); o.type='sawtooth'; o.frequency.value=fr;
+      const g=audioCtx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.1,t+.08);
+      g.gain.setValueAtTime(.1,t+.7); g.gain.linearRampToValueAtTime(0,t+.9);
+      o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+.9); });
   }
 
-  // --- Сцена ---
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x87CEEB);
-  scene.fog = new THREE.Fog(0x87CEEB, 100, 450);
+  const scene=new THREE.Scene(); scene.background=new THREE.Color(0x87CEEB); scene.fog=new THREE.Fog(0x87CEEB,120,420);
+  const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,1000);
+  const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2)); document.body.appendChild(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x555555,1.0));
+  const sun=new THREE.DirectionalLight(0xfff5e6,.9); sun.position.set(50,100,50); scene.add(sun);
 
-  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
-  document.body.appendChild(renderer.domElement);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.MeshStandardMaterial({color:0x3b7a2a}));
+  ground.rotation.x=-Math.PI/2; scene.add(ground);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.9));
-  const sun = new THREE.DirectionalLight(0xfff5e6, 1.0);
-  sun.position.set(50, 100, 50);
-  sun.castShadow = true;
-  scene.add(sun);
+  const fallbackTrack=new THREE.Group(); scene.add(fallbackTrack);
+  const railMat=new THREE.MeshStandardMaterial({color:0x555555,metalness:.8,roughness:.3});
+  [-.75,.75].forEach(x=>{ const r=new THREE.Mesh(new THREE.BoxGeometry(.12,.15,2000),railMat); r.position.set(x,.15,0); fallbackTrack.add(r); });
+  const sleepers=new THREE.Group(); fallbackTrack.add(sleepers);
+  const slGeo=new THREE.BoxGeometry(2.6,.1,.25), slMat=new THREE.MeshStandardMaterial({color:0x3e2723});
+  for(let z=-500;z<200;z+=1.5){ const s=new THREE.Mesh(slGeo,slMat); s.position.set(0,.05,z); sleepers.add(s); }
 
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(2000, 2000),
-    new THREE.MeshStandardMaterial({ color: 0x3b7a2a })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
+  const strips=[];
+  function strip(step){ const g=new THREE.Group(); scene.add(g); strips.push({g,step}); return g; }
 
-  const railMat = new THREE.MeshStandardMaterial({ color: 0x555555, metalness: 0.8, roughness: 0.3 });
-  [-0.75, 0.75].forEach(x => {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.15, 2000), railMat);
-    rail.position.set(x, 0.15, 0);
-    scene.add(rail);
-  });
+  const treeGroup=strip(100);
+  { const trunk=new THREE.CylinderGeometry(.35,.45,2.5,6), crown=new THREE.ConeGeometry(2.2,5,7);
+    const tm=new THREE.MeshStandardMaterial({color:0x5d4037}), cm=[new THREE.MeshStandardMaterial({color:0x2e7d32}),new THREE.MeshStandardMaterial({color:0x388e3c})];
+    let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+    const pattern=[]; for(let i=0;i<14;i++) pattern.push({x:(rnd()<.5?-1:1)*(9+rnd()*50), z:rnd()*100, s:.8+rnd()*.8, c:i%2});
+    for(let k=-5;k<2;k++) pattern.forEach(p=>{
+      const t=new THREE.Group(), a=new THREE.Mesh(trunk,tm); a.position.y=1.25; t.add(a);
+      const b=new THREE.Mesh(crown,cm[p.c]); b.position.y=5; t.add(b);
+      t.scale.setScalar(p.s); t.position.set(p.x,0,p.z+k*100); treeGroup.add(t); }); }
 
-  // Шпалы и столбы: двигаем группу и «зацикливаем» по шагу
-  const SLEEPER_STEP = 1.5, POLE_STEP = 30;
-  const sleepersGroup = new THREE.Group();
-  scene.add(sleepersGroup);
-  const sleeperGeo = new THREE.BoxGeometry(2.6, 0.1, 0.25);
-  const sleeperMat = new THREE.MeshStandardMaterial({ color: 0x3e2723 });
-  for (let z = -500; z < 200; z += SLEEPER_STEP) {
-    const s = new THREE.Mesh(sleeperGeo, sleeperMat);
-    s.position.set(0, 0.05, z);
-    sleepersGroup.add(s);
+  const poleGroup=strip(50);
+  { const pm=new THREE.MeshStandardMaterial({color:0x777777}), wm=new THREE.MeshBasicMaterial({color:0x111111});
+    const post=new THREE.CylinderGeometry(.18,.25,11,8), arm=new THREE.BoxGeometry(.2,.2,4.2), wire=new THREE.BoxGeometry(.04,.04,50);
+    for(let z=-550;z<200;z+=50){
+      const p=new THREE.Mesh(post,pm); p.position.set(-6,5.5,z); poleGroup.add(p);
+      const a=new THREE.Mesh(arm,pm); a.rotation.y=Math.PI/2; a.position.set(-6,10.4,z); poleGroup.add(a);
+      [-1.8,0,1.8].forEach(dx=>{ const w=new THREE.Mesh(wire,wm); w.position.set(-6+dx,10.3,z-25); poleGroup.add(w); }); } }
+  const houseGroup=strip(140);
+
+  const loaded={};
+  function loadModel(file){ return new Promise(res=>{
+    if(!THREE.GLTFLoader) return res(null);
+    new THREE.GLTFLoader().load(encodeURI(file),g=>res(g.scene),undefined,e=>{console.warn('Не загрузилась',file,e);res(null);}); }); }
+
+  function fit(src,flip){
+    const inner=src.clone(true), pivot=new THREE.Group(); pivot.add(inner);
+    const meas=()=>{ pivot.updateMatrixWorld(true); const b=new THREE.Box3().setFromObject(pivot); return {b,s:b.getSize(new THREE.Vector3()),c:b.getCenter(new THREE.Vector3())}; };
+    let m=meas(); if(m.s.x>m.s.z){ pivot.rotation.y=Math.PI/2; m=meas(); }
+    if(flip){ pivot.rotation.y+=Math.PI; m=meas(); }
+    pivot.position.set(-m.c.x,-m.b.min.y,-m.c.z);
+    const o=new THREE.Group(); o.add(pivot); o.userData.len=m.s.z; return o;
   }
-  const polesGroup = new THREE.Group();
-  scene.add(polesGroup);
-  const poleGeo = new THREE.CylinderGeometry(0.15, 0.15, 7);
-  const poleMat = new THREE.MeshStandardMaterial({ color: 0x888888 });
-  for (let z = -500; z < 200; z += POLE_STEP) {
-    const p = new THREE.Mesh(poleGeo, poleMat);
-    p.position.set(-3.5, 3.5, z);
-    polesGroup.add(p);
-  }
 
-  // --- Поезд ---
-  const trainGroup = new THREE.Group();
-  scene.add(trainGroup);
-
-  function createCarriageModel(isLoco, colorHex, isStreamlined) {
-    const g = new THREE.Group();
-
-    const body = new THREE.Mesh(
-      new THREE.BoxGeometry(2.9, 3.2, 13.5),
-      new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.4 })
-    );
-    body.position.y = 2.1;
-    body.castShadow = true;
-    g.add(body);
-
-    const stripe = new THREE.Mesh(
-      new THREE.BoxGeometry(2.96, 0.35, 13.55),
-      new THREE.MeshBasicMaterial({ color: isStreamlined ? 0xd32f2f : 0xffeb3b })
-    );
-    stripe.position.y = 1.9;
-    g.add(stripe);
-
-    // Окна
-    const winMat = new THREE.MeshBasicMaterial({ color: 0x223344 });
-    for (let i = -2; i <= 2; i++) {
-      [-1.48, 1.48].forEach(x => {
-        const w = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.9, 1.6), winMat);
-        w.position.set(x, 2.9, i * 2.4);
-        g.add(w);
-      });
-    }
-
-    // Тележки с колёсами
-    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x222222 });
-    [-4.5, 4.5].forEach(z => {
-      const bogie = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.4, 3.2), wheelMat);
-      bogie.position.set(0, 0.55, z);
-      g.add(bogie);
-    });
-
-    if (isLoco) {
-      // Лобовое стекло (локомотив смотрит в -Z)
-      const ws = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.1, 0.05), winMat);
-      ws.position.set(0, 2.9, -6.77);
-      g.add(ws);
-      const light = new THREE.Mesh(
-        new THREE.BoxGeometry(0.4, 0.3, 0.05),
-        new THREE.MeshBasicMaterial({ color: 0xffffcc })
-      );
-      light.position.set(0.8, 1.2, -6.77);
-      g.add(light);
-      const light2 = light.clone();
-      light2.position.x = -0.8;
-      g.add(light2);
-      if (isStreamlined) {
-        const nose = new THREE.Mesh(
-          new THREE.BoxGeometry(2.6, 2.4, 2),
-          new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3 })
-        );
-        nose.position.set(0, 1.7, -7.6);
-        nose.castShadow = true;
-        g.add(nose);
-      }
-    }
+  function boxCar(isLoco,color,streamlined){
+    const g=new THREE.Group(), body=new THREE.Mesh(new THREE.BoxGeometry(2.9,3.2,13.5),new THREE.MeshStandardMaterial({color,roughness:.4}));
+    body.position.y=2.1; g.add(body);
+    const st=new THREE.Mesh(new THREE.BoxGeometry(2.96,.35,13.55),new THREE.MeshBasicMaterial({color:streamlined?0xd32f2f:0xffeb3b})); st.position.y=1.9; g.add(st);
+    const wm=new THREE.MeshBasicMaterial({color:0x223344});
+    for(let i=-2;i<=2;i++)[-1.48,1.48].forEach(x=>{ const w=new THREE.Mesh(new THREE.BoxGeometry(.05,.9,1.6),wm); w.position.set(x,2.9,i*2.4); g.add(w); });
+    if(isLoco){ const ws=new THREE.Mesh(new THREE.BoxGeometry(2.3,1.1,.05),wm); ws.position.set(0,2.9,-6.77); g.add(ws); }
     return g;
   }
 
-  // --- Модели (файлы лежат рядом с index.html) ---
-  const MODELS = {
-    freight:   { loco: '2te116-.glb' },
-    passenger: { train: 'rzd_train.glb' },
-    express:   {}
-  };
-  const SCENERY = 'panelka.glb';
-  const loaded = {};
-  let flipModels = false;
+  const trainGroup=new THREE.Group(); scene.add(trainGroup);
+  const TRAIN_Y=.3;
+  let trainLen=40;
 
-  function loadModel(file) {
-    return new Promise(resolve => {
-      if (typeof THREE.GLTFLoader === 'undefined') return resolve(null);
-      new THREE.GLTFLoader().load(encodeURI(file), g => resolve(g.scene), undefined,
-        err => { console.warn('Не загрузилась модель', file, err); resolve(null); });
-    });
-  }
-
-  // Центрирует модель, ставит на землю, разворачивает вдоль пути, масштабирует по высоте
-  function fitModel(src, height, flip) {
-    const inner = src.clone(true);
-    inner.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    const pivot = new THREE.Group();
-    pivot.add(inner);
-    const measure = () => {
-      pivot.updateMatrixWorld(true);
-      const b = new THREE.Box3().setFromObject(pivot);
-      return { b, s: b.getSize(new THREE.Vector3()), c: b.getCenter(new THREE.Vector3()) };
-    };
-    let m = measure();
-    if (m.s.x > m.s.z) { pivot.rotation.y = Math.PI / 2; m = measure(); }
-    if (flip) { pivot.rotation.y += Math.PI; m = measure(); }
-    pivot.scale.setScalar(height / m.s.y);
-    m = measure();
-    pivot.position.set(-m.c.x, -m.b.min.y, -m.c.z);
-    const outer = new THREE.Group();
-    outer.add(pivot);
-    outer.userData.len = m.s.z;
-    return outer;
-  }
-
-  function buildTrain(type) {
-    const cfg = TRAINS[type], mf = MODELS[type] || {};
-    while (trainGroup.children.length) trainGroup.remove(trainGroup.children[0]);
-
-    let locoLen = 13.5;
-    let wholeTrain = false;
-    const src = (mf.train && loaded[mf.train]) || (mf.loco && loaded[mf.loco]);
-    if (src) {
-      const m = fitModel(src, 4.6, flipModels);
-      locoLen = m.userData.len;
-      if (locoLen > 40) {          // в файле целый поезд
-        wholeTrain = true;
-        m.position.z = locoLen / 2 - 6.75;
-      }
-      trainGroup.add(m);
+  function buildTrain(type){
+    const cfg=TRAINS[type], mf=MODELS[type]||{};
+    while(trainGroup.children.length) trainGroup.remove(trainGroup.children[0]);
+    let z=0;
+    const add=(obj,len)=>{ obj.position.z=z+len/2; trainGroup.add(obj); z+=len+.6; };
+    const locoSrc=mf.loco&&loaded[mf.loco], carSrc=mf.car&&loaded[mf.car];
+    if(carSrc){
+      for(let i=0;i<wagons;i++){ const m=fit(carSrc,flipModels); add(m,m.userData.len); }
     } else {
-      trainGroup.add(createCarriageModel(true, cfg.locoColor, cfg.isStreamlined));
+      if(locoSrc){ const m=fit(locoSrc,flipModels); add(m,m.userData.len); }
+      else add(boxCar(true,cfg.locoColor,cfg.streamlined),13.5);
+      for(let i=0;i<wagons;i++) add(boxCar(false,cfg.wagonColor,cfg.streamlined),13.5);
     }
-    if (!wholeTrain) {
-      const shift = (locoLen - 13.5) / 2;
-      for (let i = 1; i <= cfg.wagonsCount; i++) {
-        const w = createCarriageModel(false, cfg.wagonColor, cfg.isStreamlined);
-        w.position.z = i * 14.2 + shift;
-        trainGroup.add(w);
-      }
-    }
-    document.getElementById('hudTrainName').textContent = cfg.name;
-    document.getElementById('maxSpdHud').textContent = cfg.maxSpeed;
+    trainLen=z;
+    document.getElementById('hudTrainName').textContent=cfg.name+' ('+wagons+' ваг.)';
+    document.getElementById('maxSpdHud').textContent=cfg.maxSpeed;
+    orbit.target.set(0,2.5,trainLen/2-5);
   }
 
-  // Дома вдоль пути
-  const SCENERY_STEP = 70;
-  const sceneryGroup = new THREE.Group();
-  scene.add(sceneryGroup);
-  function buildScenery(src) {
-    const base = fitModel(src, 20, false);
-    let i = 0;
-    for (let z = -500; z < 200; z += SCENERY_STEP, i++) {
-      const b = base.clone(true);
-      const right = i % 2 === 1;
-      b.position.set(right ? 30 : -30, 0, z);
-      b.rotation.y = right ? Math.PI : 0;
-      sceneryGroup.add(b);
+  function buildWorld(){
+    if(loaded[RAIL]){
+      fallbackTrack.visible=false;
+      const tile=fit(loaded[RAIL],false), L=tile.userData.len, g=strip(L);
+      const n=Math.ceil(360/L); for(let i=0;i<n;i++){ const t=tile.clone(true); t.position.set(0,0,-260+i*L); g.add(t); }
+    }
+    if(loaded['panelka.glb']){
+      const src=loaded['panelka.glb'].clone(true); const big=src.getObjectByName('Object_32'); if(big&&big.parent) big.parent.remove(big);
+      const base=fit(src,false); let i=0;
+      for(let z=-560;z<220;z+=140,i++){ const h=base.clone(true), r=i%2===1; h.position.set(r?42:-42,0,z); h.rotation.y=r?Math.PI:0; houseGroup.add(h); }
     }
   }
 
-  // --- Интерфейс выбора ---
-  const loadingEl = document.getElementById('loading');
-  const startEl = document.getElementById('start');
-  document.querySelectorAll('.card').forEach(card => {
-    card.addEventListener('click', () => {
-      document.querySelectorAll('.card').forEach(c => c.classList.remove('selected'));
-      card.classList.add('selected');
-      selectedType = card.dataset.type;
-      speed = 0;
-      buildTrain(selectedType);
-    });
+  const orbit={az:.7,el:.28,dist:34,target:new THREE.Vector3(0,2.5,15)};
+  const pts=new Map(); let pinch=0;
+  const cv=renderer.domElement;
+  cv.addEventListener('pointerdown',e=>{ cv.setPointerCapture(e.pointerId); pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); pinch=0; });
+  cv.addEventListener('pointermove',e=>{
+    const p=pts.get(e.pointerId); if(!p) return;
+    if(pts.size===1){ orbit.az-=(e.clientX-p.x)*.006; orbit.el=Math.max(.03,Math.min(1.45,orbit.el+(e.clientY-p.y)*.005)); p.x=e.clientX; p.y=e.clientY; }
+    else { p.x=e.clientX; p.y=e.clientY; const a=[...pts.values()], d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+      if(pinch) orbit.dist=Math.max(8,Math.min(120,orbit.dist*pinch/d)); pinch=d; }
   });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>cv.addEventListener(ev,e=>{ pts.delete(e.pointerId); pinch=0; }));
+  cv.addEventListener('wheel',e=>{ e.preventDefault(); orbit.dist=Math.max(8,Math.min(120,orbit.dist*(1+e.deltaY*.001))); },{passive:false});
 
-  const radioEl = document.getElementById('radioMsg');
-  document.getElementById('btnStart').addEventListener('click', () => {
-    initAudio();
-    startEl.style.display = 'none';
-    gameStarted = true;
-    radioEl.style.display = 'block';
-    setTimeout(() => { radioEl.style.display = 'none'; }, 3500);
-  });
+  const $=id=>document.getElementById(id);
+  const setWag=n=>{ wagons=Math.max(1,Math.min(12,n)); $('wCount').textContent=wagons; if(loaded.__ready) buildTrain(selectedType); };
+  document.querySelectorAll('.card').forEach(c=>c.addEventListener('click',()=>{
+    document.querySelectorAll('.card').forEach(x=>x.classList.remove('selected')); c.classList.add('selected');
+    selectedType=c.dataset.type; speed=0; setWag(TRAINS[selectedType].wagons); buildTrain(selectedType); }));
+  $('wMinus').onclick=()=>setWag(wagons-1); $('wPlus').onclick=()=>setWag(wagons+1);
+  $('btnFlip').onclick=()=>{ flipModels=!flipModels; buildTrain(selectedType); };
+  $('btnStart').onclick=()=>{ initAudio(); $('start').style.display='none'; gameStarted=true; $('radioMsg').style.display='block'; setTimeout(()=>$('radioMsg').style.display='none',3500); };
+  function hold(id,on,off){ const el=$(id); el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();on();}); ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,off)); }
+  hold('btnGas',()=>isGas=true,()=>isGas=false); hold('btnBrake',()=>isBrake=true,()=>isBrake=false);
+  $('btnHorn').addEventListener('pointerdown',e=>{e.preventDefault();playHorn();});
+  addEventListener('keydown',e=>{ if(e.code==='ArrowUp'||e.code==='KeyW')isGas=true; if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space')isBrake=true; if(e.code==='KeyH')playHorn(); });
+  addEventListener('keyup',e=>{ if(e.code==='ArrowUp'||e.code==='KeyW')isGas=false; if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space')isBrake=false; });
+  addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
 
-  // --- Управление ---
-  function hold(id, on, off) {
-    const el = document.getElementById(id);
-    el.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); on(); });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, off));
-  }
-  hold('btnGas', () => isGas = true, () => isGas = false);
-  hold('btnBrake', () => isBrake = true, () => isBrake = false);
-  document.getElementById('btnHorn').addEventListener('pointerdown', e => { e.preventDefault(); playHorn(); });
-
-  window.addEventListener('keydown', e => {
-    if (e.code === 'ArrowUp' || e.code === 'KeyW') isGas = true;
-    if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'Space') isBrake = true;
-    if (e.code === 'KeyH') playHorn();
-  });
-  window.addEventListener('keyup', e => {
-    if (e.code === 'ArrowUp' || e.code === 'KeyW') isGas = false;
-    if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'Space') isBrake = false;
-  });
-
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  });
-
-  // --- Цикл ---
-  const spdEl = document.getElementById('spd');
-  let last = performance.now();
-  function animate(now) {
+  let last=performance.now();
+  function animate(now){
     requestAnimationFrame(animate);
-    const dt = Math.min((now - last) / 1000, 0.1);
-    last = now;
-    const cfg = TRAINS[selectedType];
-
-    if (gameStarted) {
-      if (isBrake) speed -= cfg.brake * dt;
-      else if (isGas) speed += cfg.accel * dt * (1 - speed / (cfg.maxSpeed * 1.1));
-      else speed -= 3 * dt;
-      speed = Math.max(0, Math.min(cfg.maxSpeed, speed));
+    const dt=Math.min((now-last)/1000,.1); last=now; const cfg=TRAINS[selectedType];
+    if(gameStarted){
+      if(isBrake) speed-=cfg.brake*dt; else if(isGas) speed+=cfg.accel*dt*(1-speed/(cfg.maxSpeed*1.1)); else speed-=3*dt;
+      speed=Math.max(0,Math.min(cfg.maxSpeed,speed));
     }
-
-    travelled += (speed / 3.6) * dt;
-    sleepersGroup.position.z = travelled % SLEEPER_STEP;
-    polesGroup.position.z = travelled % POLE_STEP;
-    sceneryGroup.position.z = travelled % SCENERY_STEP;
-
-    // лёгкая тряска
-    const shake = Math.min(speed / 250, 1) * 0.03;
-    trainGroup.position.y = Math.sin(now * 0.03) * shake;
-    trainGroup.rotation.z = Math.sin(now * 0.021) * shake * 0.2;
-
-    camera.position.set(11, 5.5, 20);
-    camera.lookAt(0, 2.5, -4);
-
-    spdEl.textContent = Math.round(speed);
-    updateAudio(speed);
-    renderer.render(scene, camera);
+    travelled+=speed/3.6*dt;
+    strips.forEach(s=>s.g.position.z=travelled%s.step);
+    sleepers.position.z=travelled%1.5;
+    const sh=Math.min(speed/250,1)*.03;
+    trainGroup.position.y=TRAIN_Y+Math.sin(now*.03)*sh; trainGroup.rotation.z=Math.sin(now*.021)*sh*.2;
+    const ce=Math.cos(orbit.el);
+    camera.position.set(orbit.target.x+orbit.dist*Math.sin(orbit.az)*ce, orbit.target.y+orbit.dist*Math.sin(orbit.el), orbit.target.z+orbit.dist*Math.cos(orbit.az)*ce);
+    camera.lookAt(orbit.target);
+    $('spd').textContent=Math.round(speed); updateAudio(speed); renderer.render(scene,camera);
   }
-
-  document.getElementById('btnFlip').addEventListener('click', () => { flipModels = !flipModels; buildTrain(selectedType); });
-
-  const files = [...new Set([SCENERY, ...Object.values(MODELS).flatMap(o => Object.values(o))])];
-  const log = document.getElementById('statusLog');
-  let done = 0;
-  log.textContent = 'Загрузка моделей: 0/' + files.length;
   requestAnimationFrame(animate);
-  Promise.all(files.map(f => loadModel(f).then(sc => {
-    if (sc) loaded[f] = sc;
-    log.textContent = 'Загрузка моделей: ' + (++done) + '/' + files.length;
-  }))).then(() => {
-    if (loaded[SCENERY]) buildScenery(loaded[SCENERY]);
-    buildTrain(selectedType);
-    loadingEl.style.display = 'none';
-    startEl.style.display = 'flex';
+
+  const log=$('statusLog'); let done=0; log.textContent='Загрузка моделей: 0/'+FILES.length;
+  Promise.all(FILES.map(f=>loadModel(f).then(s=>{ if(s)loaded[f]=s; log.textContent='Загрузка моделей: '+(++done)+'/'+FILES.length; }))).then(()=>{
+    loaded.__ready=true; buildWorld(); setWag(TRAINS[selectedType].wagons); buildTrain(selectedType);
+    $('loading').style.display='none'; $('start').style.display='flex';
   });
 }
 </script>
