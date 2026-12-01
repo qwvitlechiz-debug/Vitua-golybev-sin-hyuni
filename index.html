@@ -44,9 +44,12 @@ canvas{display:block;touch-action:none}
 <div id="wag"><span>Вагонов:</span><button id="wMinus">−</button><b id="wCount">6</b><button id="wPlus">+</button></div>
 <button id="btnStart">ПОЕХАЛИ</button>
 </div>
+
 <script src="https://jsdelivr.net"></script>
 <script src="https://jsdelivr.net"></script>
 <script src="https://jsdelivr.net"></script>
+<script src="https://jsdelivr.net"></script>
+
 <script>
 const $=id=>document.getElementById(id);
 const statusLog=$('statusLog');
@@ -98,7 +101,8 @@ if(typeof THREE==='undefined'){
       hornA.currentTime=c.s;hornA.volume=1;hornA.play().catch(()=>{});hornT=setTimeout(()=>hornA.pause(),c.d*1000);return;
     }
     if(!audioCtx)return;const t=audioCtx.currentTime;
-    const freqs=selectedType==='express'?[370,466]:[220,277];
+   const freqs = selectedType === 'express' ? new Array(370, 466) : new Array(220, 277);
+
     freqs.forEach(fr=>{
       const o=audioCtx.createOscillator();o.type='sawtooth';o.frequency.value=fr;
       const g=audioCtx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.08);
@@ -109,8 +113,12 @@ if(typeof THREE==='undefined'){
 
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x87CEEB);scene.fog=new THREE.Fog(0x87CEEB,120,380);
   const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,1000);
+  camera.position.set(16,10,-15);
   const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(renderer.domElement);
+  const orbit=new THREE.OrbitControls(camera,renderer.domElement);
+  orbit.enableDamping=true;orbit.maxPolarAngle=Math.PI/2-.04;orbit.minDistance=6;orbit.maxDistance=90;
+
   scene.add(new THREE.HemisphereLight(0xffffff,0x555555,1.0));
   const sun=new THREE.DirectionalLight(0xfff5e6,.9);sun.position.set(50,100,50);scene.add(sun);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.MeshStandardMaterial({color:0x3b7a2a}));
@@ -120,43 +128,4 @@ if(typeof THREE==='undefined'){
   [-.75,.75].forEach(x=>{const r=new THREE.Mesh(new THREE.BoxGeometry(.12,.15,2000),railMat);r.position.set(x,.15,0);fallbackTrack.add(r);});
   const sleepers=new THREE.Group();fallbackTrack.add(sleepers);
   const slGeo=new THREE.BoxGeometry(2.6,.1,.25),slMat=new THREE.MeshStandardMaterial({color:0x3e2723});
-  for(let z=-500;z<200;z+=1.5){const s=new THREE.Mesh(slGeo,slMat);s.position.set(0,.05,z);sleepers.add(s);}
-  const strips=[];
-  function strip(step){const g=new THREE.Group();scene.add(g);strips.push({g,step});return g;}
-  const treeGroup=strip(100),poleGroup=
-  // ... конец функции buildWorld()
-    if(loaded['panelka.glb']){
-      const src=loaded['panelka.glb'].clone(true);
-      const big=src.getObjectByName('Object_32');
-      if(big&&big.parent)big.parent.remove(big);
-      const house=fitH(src,18);
-      for(let z=-560;z<200;z+=140){
-        const h=house.clone(true);
-        h.position.set(35,0,z);
-        houseGroup.add(h);
-      }
-    }
-  } // <-- закрываем buildWorld()
 
-  // 1. Исправляем путь к Draco (вставьте вместо старого setDecoderPath)
-  // dracoLoader.setDecoderPath('https://gstatic.com');
-
-  // 2. Запускаем загрузку всех моделей и старт сцены
-  (async function init(){
-    for(let i=0;i<FILES.length;i++){
-      statusLog.textContent=`Скачано моделей: ${i} из ${FILES.length} (${FILES[i]})`;
-      loaded[FILES[i]]=await loadModel(FILES[i],i+1);
-    }
-    statusLog.textContent="Готово!";
-    buildWorld();
-    buildTrain(selectedType);
-    
-    // Скрываем экран загрузки депо (проверьте ID вашего оверлея в HTML)
-    const loader = $('loader') || $('loadingScreen');
-    if(loader) loader.style.display = 'none';
-  })();
-} // <-- закрываем блок else (если THREE загружен)
-</script>
-
-  
- 
