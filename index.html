@@ -28,7 +28,7 @@ canvas{display:block;touch-action:none}
 </style>
 </head>
 <body>
-<div id="loading"><div>Подготовка депо... ⏳</div><div id="statusLog">Загрузка 3D-движка...</div></div>
+<div id="loading"><div>Подготовка депо... ⏳</div><div id="statusLog">Запуск...</div></div>
 <div id="hud">Состав: <span id="hudTrainName"></span><br>Скорость: <span id="spd">0</span> / <span id="maxSpdHud">90</span> км/ч<br><span style="font-size:12px;font-weight:normal">Камера: тяни пальцем / колесо мыши</span></div>
 <button id="btnFlip">↔ Развернуть модель</button>
 <div id="radioMsg">📻 Диспетчер: Путь свободен, зелёный!</div>
@@ -44,15 +44,14 @@ canvas{display:block;touch-action:none}
 <div id="wag"><span>Вагонов:</span><button id="wMinus">−</button><b id="wCount">6</b><button id="wPlus">+</button></div>
 <button id="btnStart">ПОЕХАЛИ</button>
 </div>
-  <script>
-[
-  'three.min.js',
-  'examples/js/loaders/GLTFLoader.js',
-  'examples/js/loaders/DRACOLoader.js',
-  'examples/js/controls/OrbitControls.js'
-].forEach(f => document.write('<scr'+'ipt src="https://cdnjs.'+'://cloudflare.com' + f + '"></scr'+'ipt>'));
-  </script>
-const $=id=window.onerror=(m,u,l)=>{statusLog.innerHTML='<span style="color:#ff5252">'+m+' (стр.'+l+')</span>';};>document.getElementById(id),statusLog=$('statusLog');
+<script src="https://cloudflare.com"></script>
+<script src="https://cloudflare.com"></script>
+<script src="https://cloudflare.com"></script>
+<script src="https://cloudflare.com"></script>
+<script>
+  const $=id=>document.getElementById(id);
+const statusLog=$('statusLog');
+window.onerror=(m,u,l)=>{statusLog.innerHTML='<span style="color:#ff5252">Ошибка: '+m+' (стр.'+l+')</span>';};
 if(typeof THREE==='undefined'){$('loading').innerHTML="Ошибка загрузки 3D-движка. Проверь интернет.";}else{
 const TRAINS={
   freight:{name:"2ТЭ116 (Грузовой)",maxSpeed:90,accel:8,brake:18,wagons:6,locoColor:0x1b5e20,wagonColor:0x6d4c41,streamlined:false},
@@ -60,7 +59,8 @@ const TRAINS={
   express:{name:"ЭВС1 «Сапсан»",maxSpeed:250,accel:30,brake:45,wagons:5,locoColor:0xeeeeee,wagonColor:0xe0e0e0,streamlined:true}
 };
 const MODELS={freight:{loco:'2te116-.glb'},passenger:{car:'rzd_train.glb'},express:{}};
-const RAIL='railway_track_train_route_railway_parts_rail.glb',TREE='tree_low_poly_lowpoly.glb';
+const RAIL='railway_track_train_route_railway_parts_rail.glb';
+const TREE='tree_low_poly_lowpoly.glb';
 const FILES=new Array('2te116-.glb','rzd_train.glb','panelka.glb',RAIL,TREE);
 let railGroup=null,railTile=null,railL=4,selectedType='freight',wagons=6,speed=0,isGas=false,isBrake=false,gameStarted=false,travelled=0,flipModels=false;
 
@@ -144,12 +144,11 @@ function buildRails(){
 
 const loaded={},gltfLoader=THREE.GLTFLoader?new THREE.GLTFLoader():null;
 if(gltfLoader&&THREE.DRACOLoader){const d=new THREE.DRACOLoader();d.setDecoderPath('https://cdnjs.'+'://cloudflare.com');gltfLoader.setDRACOLoader(d);}
-
-function loadModel(file,idx){
+function loadModel(file){
   return new Promise(res=>{
     if(!gltfLoader)return res(null);
     let done=false;const timer=setTimeout(()=>{if(!done){done=true;res(null);}},6000);
-    gltfLoader.load(encodeURI(file),g=>{if(!done){done=true;clearTimeout(timer);res(g.scene);}},xhr=>{if(xhr.total>0)statusLog.textContent='Модель '+idx+' из '+FILES.length+': '+file+' ('+Math.min(100,Math.round(xhr.loaded/xhr.total*100))+'%)';},()=>{if(!done){done=true;clearTimeout(timer);res(null);}});
+    gltfLoader.load(encodeURI(file),g=>{if(!done){done=true;clearTimeout(timer);res(g.scene);}},null,()=>{if(!done){done=true;clearTimeout(timer);res(null);}});
   });
 }
 function fit(src,flip){
@@ -219,23 +218,18 @@ function animate(now){
   sleepers.position.z=travelled%1.5;strips.forEach(s=>s.g.position.z=travelled%s.step);
   $('spd').textContent=Math.round(speed);updateAudio(speed);orbit.update();renderer.render(scene,camera);
 }
+animate(performance.now());
+
 (async function init(){
-  try {
-    buildWorld();
-    buildTrain(selectedType);
-    $('loading').style.display = 'none';
-  $('start').style.display = 'flex';
-for(let i=0;i<FILES.length;i++){
-      const f=FILES.at(i);
-      loaded[f]=await loadModel(f,i+1);
-    }
-    buildWorld();
-    buildTrain(selectedType);
-  } catch(e) {
-    statusLog.innerHTML='<span style="color:#ff5252">Ошибка: '+e.message+'</span>';
-  }
+  buildWorld();
+  buildTrain(selectedType);
+  $('loading').style.display='none';
+  $('start').style.display='flex';
+  for(const f of FILES){loaded[f]=await loadModel(f);}
+  buildWorld();
+  buildTrain(selectedType);
 })();
 }
 </script>
 </body>
-    </html>
+</html>
