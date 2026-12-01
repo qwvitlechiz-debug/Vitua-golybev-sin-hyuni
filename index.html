@@ -224,8 +224,8 @@ function animate(now){
     buildWorld();
     buildTrain(selectedType);
     $('loading').style.display = 'none';
-    $('start').style.display = 'flex';
-    for(let i=0;i<FILES.length;i++){
+  $('start').style.display = 'flex';
+for(let i=0;i<FILES.length;i++){
       const f=FILES.at(i);
       loaded[f]=await loadModel(f,i+1);
     }
