@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Железнодорожный симулятор — Выбор состава</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #87CEEB; font-family: Arial, sans-serif; touch-action: none; user-select: none; }
+  #ui { position: fixed; bottom: 20px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 20px; z-index: 10; pointer-events: none; }
+  #ui button { pointer-events: auto; width: 85px; height: 85px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.6); background: rgba(20,60,120,0.75); color: white; font-weight: bold; font-size: 14px; touch-action: none; backdrop-filter: blur(4px); cursor: pointer; }
+  #ui button:active { background: rgba(40,110,200,0.95); transform: scale(0.95); }
+  #btnBrake { background: rgba(160, 30, 30, 0.75) !important; }
+  #btnHorn { position: fixed; right: 25px; bottom: 120px; width: 65px; height: 65px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.6); background: rgba(210,90,0,0.85); color: white; font-size: 24px; z-index: 10; pointer-events: auto; cursor: pointer; }
+  #hud { position: fixed; top: 10px; left: 10px; color: white; text-shadow: 1px 1px 2px black; font-size: 16px; font-weight: bold; background: rgba(0,0,0,0.6); padding: 12px 16px; border-radius: 10px; z-index: 10; pointer-events: none; line-height: 1.5; }
+  #btnFlip { position: fixed; top: 10px; right: 10px; z-index: 10; padding: 10px 14px; border-radius: 10px; border: 2px solid rgba(255,255,255,0.6); background: rgba(0,0,0,0.6); color: white; font-size: 14px; cursor: pointer; }
+  #radioMsg { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); color: #ffeb3b; font-size: 16px; font-weight: bold; background: rgba(0,0,0,0.85); padding: 10px 20px; border-radius: 10px; display: none; z-index: 15; border: 2px solid #ffeb3b; text-align: center; }
+  #start { position: fixed; inset: 0; background: rgba(15, 20, 30, 0.92); color: white; display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 20; text-align: center; padding: 20px; }
+  .train-cards { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; margin: 20px 0; max-width: 750px; }
+  .card { background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 15px; width: 200px; cursor: pointer; transition: 0.2s; }
+  .card:hover { background: rgba(255,255,255,0.15); }
+  .card.selected { border-color: #4caf50; background: rgba(76, 175, 80, 0.2); transform: translateY(-4px); }
+  .card h3 { margin: 0 0 8px 0; font-size: 18px; color: #fff; }
+  .card p { margin: 0; font-size: 13px; color: #ccc; line-height: 1.4; }
+  #btnStart { margin-top: 10px; padding: 15px 45px; font-size: 20px; background: #2e7d32; color: white; border: none; border-radius: 30px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.4); }
+  #btnStart:hover { background: #388e3c; }
+  #loading { position: fixed; inset: 0; background: #111; color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 50; font-size: 20px; text-align: center; padding: 20px; }
+  #statusLog { font-size: 14px; color: #aaa; margin-top: 15px; }
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div>Подготовка депо... ⏳</div>
+  <div id="statusLog">Загрузка 3D-движка...</div>
+</div>
+
+<div id="hud">
+  Состав: <span id="hudTrainName">2ТЭ116</span><br>
+  Скорость: <span id="spd">0</span> / <span id="maxSpdHud">90</span> км/ч
+</div>
+<button id="btnFlip">↔ Развернуть модель</button>
+<div id="radioMsg">📻 Диспетчер: Путь свободен, зелёный!</div>
+
+<div id="ui">
+  <button id="btnBrake">ТОРМОЗ</button>
+  <button id="btnGas">ГАЗ</button>
+</div>
+<button id="btnHorn">📯</button>
+
+<div id="start">
+  <h1>Выбери свой состав</h1>
+  <div class="train-cards" id="trainCards">
+    <div class="card selected" data-type="freight">
+      <h3>🚂 2ТЭ116 (Грузовой)</h3>
+      <p>Мощный тепловоз + 6 грузовых вагонов. Медленный разгон, макс. 90 км/ч.</p>
+    </div>
+    <div class="card" data-type="passenger">
+      <h3>🚆 ЭП2К (Пассажирский)</h3>
+      <p>Электровоз + 4 купейных вагона. Средний разгон, макс. 140 км/ч.</p>
+    </div>
+    <div class="card" data-type="express">
+      <h3>🚄 ЭВС1 «Сапсан»</h3>
+      <p>Скоростной экспресс (5 вагонов). Быстрый разгон, макс. 250 км/ч.</p>
+    </div>
+  </div>
+  <button id="btnStart">ПОЕХАЛИ</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+<script>
+if (typeof THREE === 'undefined') {
+  document.getElementById('loading').innerHTML = "Ошибка загрузки 3D-движка. Проверь подключение к интернету.";
+} else {
+  const TRAINS = {
+    freight:   { name: "2ТЭ116 (Грузовой)",   maxSpeed: 90,  accel: 8,  brake: 18, wagonsCount: 6, locoColor: 0x1b5e20, wagonColor: 0x6d4c41, isStreamlined: false },
+    passenger: { name: "ЭП2К (Пассажирский)", maxSpeed: 140, accel: 15, brake: 28, wagonsCount: 4, locoColor: 0xb71c1c, wagonColor: 0x1565c0, isStreamlined: false },
+    express:   { name: "ЭВС1 «Сапсан»",       maxSpeed: 250, accel: 30, brake: 45, wagonsCount: 5, locoColor: 0xeeeeee, wagonColor: 0xe0e0e0, isStreamlined: true }
+  };
+
+  let selectedType = 'freight';
+  let speed = 0;            // км/ч
+  let isGas = false, isBrake = false, gameStarted = false;
+  let travelled = 0;        // метры
+
+  // --- Звук ---
+  let audioCtx = null, engineOsc = null, engineGain = null;
+  function initAudio() {
+    if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    engineOsc = audioCtx.createOscillator();
+    engineOsc.type = 'sawtooth';
+    engineOsc.frequency.value = 40;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 250;
+    engineGain = audioCtx.createGain();
+    engineGain.gain.value = 0;
+    engineOsc.connect(filter);
+    filter.connect(engineGain);
+    engineGain.connect(audioCtx.destination);
+    engineOsc.start();
+  }
+  function updateAudio(spd) {
+    if (!audioCtx) return;
+    engineOsc.frequency.setTargetAtTime(40 + spd * 1.2, audioCtx.currentTime, 0.2);
+    engineGain.gain.setTargetAtTime(Math.min(0.35, spd * 0.005 + 0.02), audioCtx.currentTime, 0.2);
+  }
+  function playHorn() {
+    initAudio();
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime;
+    const freqs = selectedType === 'express' ? [370, 466] : [220, 277];
+    freqs.forEach(freq => {
+      const osc = audioCtx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.value = freq;
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.1, t + 0.08);
+      gain.gain.setValueAtTime(0.1, t + 0.7);
+      gain.gain.linearRampToValueAtTime(0, t + 0.9);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.9);
+    });
+  }
+
+  // --- Сцена ---
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87CEEB);
+  scene.fog = new THREE.Fog(0x87CEEB, 100, 450);
+
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  document.body.appendChild(renderer.domElement);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.9));
+  const sun = new THREE.DirectionalLight(0xfff5e6, 1.0);
+  sun.position.set(50, 100, 50);
+  sun.castShadow = true;
+  scene.add(sun);
+
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(2000, 2000),
+    new THREE.MeshStandardMaterial({ color: 0x3b7a2a })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x555555, metalness: 0.8, roughness: 0.3 });
+  [-0.75, 0.75].forEach(x => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.15, 2000), railMat);
+    rail.position.set(x, 0.15, 0);
+    scene.add(rail);
+  });
+
+  // Шпалы и столбы: двигаем группу и «зацикливаем» по шагу
+  const SLEEPER_STEP = 1.5, POLE_STEP = 30;
+  const sleepersGroup = new THREE.Group();
+  scene.add(sleepersGroup);
+  const sleeperGeo = new THREE.BoxGeometry(2.6, 0.1, 0.25);
+  const sleeperMat = new THREE.MeshStandardMaterial({ color: 0x3e2723 });
+  for (let z = -500; z < 200; z += SLEEPER_STEP) {
+    const s = new THREE.Mesh(sleeperGeo, sleeperMat);
+    s.position.set(0, 0.05, z);
+    sleepersGroup.add(s);
+  }
+  const polesGroup = new THREE.Group();
+  scene.add(polesGroup);
+  const poleGeo = new THREE.CylinderGeometry(0.15, 0.15, 7);
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x888888 });
+  for (let z = -500; z < 200; z += POLE_STEP) {
+    const p = new THREE.Mesh(poleGeo, poleMat);
+    p.position.set(-3.5, 3.5, z);
+    polesGroup.add(p);
+  }
+
+  // --- Поезд ---
+  const trainGroup = new THREE.Group();
+  scene.add(trainGroup);
+
+  function createCarriageModel(isLoco, colorHex, isStreamlined) {
+    const g = new THREE.Group();
+
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(2.9, 3.2, 13.5),
+      new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.4 })
+    );
+    body.position.y = 2.1;
+    body.castShadow = true;
+    g.add(body);
+
+    const stripe = new THREE.Mesh(
+      new THREE.BoxGeometry(2.96, 0.35, 13.55),
+      new THREE.MeshBasicMaterial({ color: isStreamlined ? 0xd32f2f : 0xffeb3b })
+    );
+    stripe.position.y = 1.9;
+    g.add(stripe);
+
+    // Окна
+    const winMat = new THREE.MeshBasicMaterial({ color: 0x223344 });
+    for (let i = -2; i <= 2; i++) {
+      [-1.48, 1.48].forEach(x => {
+        const w = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.9, 1.6), winMat);
+        w.position.set(x, 2.9, i * 2.4);
+        g.add(w);
+      });
+    }
+
+    // Тележки с колёсами
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x222222 });
+    [-4.5, 4.5].forEach(z => {
+      const bogie = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.4, 3.2), wheelMat);
+      bogie.position.set(0, 0.55, z);
+      g.add(bogie);
+    });
+
+    if (isLoco) {
+      // Лобовое стекло (локомотив смотрит в -Z)
+      const ws = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.1, 0.05), winMat);
+      ws.position.set(0, 2.9, -6.77);
+      g.add(ws);
+      const light = new THREE.Mesh(
+        new THREE.BoxGeometry(0.4, 0.3, 0.05),
+        new THREE.MeshBasicMaterial({ color: 0xffffcc })
+      );
+      light.position.set(0.8, 1.2, -6.77);
+      g.add(light);
+      const light2 = light.clone();
+      light2.position.x = -0.8;
+      g.add(light2);
+      if (isStreamlined) {
+        const nose = new THREE.Mesh(
+          new THREE.BoxGeometry(2.6, 2.4, 2),
+          new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3 })
+        );
+        nose.position.set(0, 1.7, -7.6);
+        nose.castShadow = true;
+        g.add(nose);
+      }
+    }
+    return g;
+  }
+
+  // --- Модели (файлы лежат рядом с index.html) ---
+  const MODELS = {
+    freight:   { loco: '2te116-.glb' },
+    passenger: { train: 'rzd_train.glb' },
+    express:   {}
+  };
+  const SCENERY = 'panelka.glb';
+  const loaded = {};
+  let flipModels = false;
+
+  function loadModel(file) {
+    return new Promise(resolve => {
+      if (typeof THREE.GLTFLoader === 'undefined') return resolve(null);
+      new THREE.GLTFLoader().load(encodeURI(file), g => resolve(g.scene), undefined,
+        err => { console.warn('Не загрузилась модель', file, err); resolve(null); });
+    });
+  }
+
+  // Центрирует модель, ставит на землю, разворачивает вдоль пути, масштабирует по высоте
+  function fitModel(src, height, flip) {
+    const inner = src.clone(true);
+    inner.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const pivot = new THREE.Group();
+    pivot.add(inner);
+    const measure = () => {
+      pivot.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(pivot);
+      return { b, s: b.getSize(new THREE.Vector3()), c: b.getCenter(new THREE.Vector3()) };
+    };
+    let m = measure();
+    if (m.s.x > m.s.z) { pivot.rotation.y = Math.PI / 2; m = measure(); }
+    if (flip) { pivot.rotation.y += Math.PI; m = measure(); }
+    pivot.scale.setScalar(height / m.s.y);
+    m = measure();
+    pivot.position.set(-m.c.x, -m.b.min.y, -m.c.z);
+    const outer = new THREE.Group();
+    outer.add(pivot);
+    outer.userData.len = m.s.z;
+    return outer;
+  }
+
+  function buildTrain(type) {
+    const cfg = TRAINS[type], mf = MODELS[type] || {};
+    while (trainGroup.children.length) trainGroup.remove(trainGroup.children[0]);
+
+    let locoLen = 13.5;
+    let wholeTrain = false;
+    const src = (mf.train && loaded[mf.train]) || (mf.loco && loaded[mf.loco]);
+    if (src) {
+      const m = fitModel(src, 4.6, flipModels);
+      locoLen = m.userData.len;
+      if (locoLen > 40) {          // в файле целый поезд
+        wholeTrain = true;
+        m.position.z = locoLen / 2 - 6.75;
+      }
+      trainGroup.add(m);
+    } else {
+      trainGroup.add(createCarriageModel(true, cfg.locoColor, cfg.isStreamlined));
+    }
+    if (!wholeTrain) {
+      const shift = (locoLen - 13.5) / 2;
+      for (let i = 1; i <= cfg.wagonsCount; i++) {
+        const w = createCarriageModel(false, cfg.wagonColor, cfg.isStreamlined);
+        w.position.z = i * 14.2 + shift;
+        trainGroup.add(w);
+      }
+    }
+    document.getElementById('hudTrainName').textContent = cfg.name;
+    document.getElementById('maxSpdHud').textContent = cfg.maxSpeed;
+  }
+
+  // Дома вдоль пути
+  const SCENERY_STEP = 70;
+  const sceneryGroup = new THREE.Group();
+  scene.add(sceneryGroup);
+  function buildScenery(src) {
+    const base = fitModel(src, 20, false);
+    let i = 0;
+    for (let z = -500; z < 200; z += SCENERY_STEP, i++) {
+      const b = base.clone(true);
+      const right = i % 2 === 1;
+      b.position.set(right ? 30 : -30, 0, z);
+      b.rotation.y = right ? Math.PI : 0;
+      sceneryGroup.add(b);
+    }
+  }
+
+  // --- Интерфейс выбора ---
+  const loadingEl = document.getElementById('loading');
+  const startEl = document.getElementById('start');
+  document.querySelectorAll('.card').forEach(card => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedType = card.dataset.type;
+      speed = 0;
+      buildTrain(selectedType);
+    });
+  });
+
+  const radioEl = document.getElementById('radioMsg');
+  document.getElementById('btnStart').addEventListener('click', () => {
+    initAudio();
+    startEl.style.display = 'none';
+    gameStarted = true;
+    radioEl.style.display = 'block';
+    setTimeout(() => { radioEl.style.display = 'none'; }, 3500);
+  });
+
+  // --- Управление ---
+  function hold(id, on, off) {
+    const el = document.getElementById(id);
+    el.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); on(); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, off));
+  }
+  hold('btnGas', () => isGas = true, () => isGas = false);
+  hold('btnBrake', () => isBrake = true, () => isBrake = false);
+  document.getElementById('btnHorn').addEventListener('pointerdown', e => { e.preventDefault(); playHorn(); });
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') isGas = true;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'Space') isBrake = true;
+    if (e.code === 'KeyH') playHorn();
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') isGas = false;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'Space') isBrake = false;
+  });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // --- Цикл ---
+  const spdEl = document.getElementById('spd');
+  let last = performance.now();
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    const cfg = TRAINS[selectedType];
+
+    if (gameStarted) {
+      if (isBrake) speed -= cfg.brake * dt;
+      else if (isGas) speed += cfg.accel * dt * (1 - speed / (cfg.maxSpeed * 1.1));
+      else speed -= 3 * dt;
+      speed = Math.max(0, Math.min(cfg.maxSpeed, speed));
+    }
+
+    travelled += (speed / 3.6) * dt;
+    sleepersGroup.position.z = travelled % SLEEPER_STEP;
+    polesGroup.position.z = travelled % POLE_STEP;
+    sceneryGroup.position.z = travelled % SCENERY_STEP;
+
+    // лёгкая тряска
+    const shake = Math.min(speed / 250, 1) * 0.03;
+    trainGroup.position.y = Math.sin(now * 0.03) * shake;
+    trainGroup.rotation.z = Math.sin(now * 0.021) * shake * 0.2;
+
+    camera.position.set(11, 5.5, 20);
+    camera.lookAt(0, 2.5, -4);
+
+    spdEl.textContent = Math.round(speed);
+    updateAudio(speed);
+    renderer.render(scene, camera);
+  }
+
+  document.getElementById('btnFlip').addEventListener('click', () => { flipModels = !flipModels; buildTrain(selectedType); });
+
+  const files = [...new Set([SCENERY, ...Object.values(MODELS).flatMap(o => Object.values(o))])];
+  const log = document.getElementById('statusLog');
+  let done = 0;
+  log.textContent = 'Загрузка моделей: 0/' + files.length;
+  requestAnimationFrame(animate);
+  Promise.all(files.map(f => loadModel(f).then(sc => {
+    if (sc) loaded[f] = sc;
+    log.textContent = 'Загрузка моделей: ' + (++done) + '/' + files.length;
+  }))).then(() => {
+    if (loaded[SCENERY]) buildScenery(loaded[SCENERY]);
+    buildTrain(selectedType);
+    loadingEl.style.display = 'none';
+    startEl.style.display = 'flex';
+  });
+}
+</script>
+</body>
+</html>
