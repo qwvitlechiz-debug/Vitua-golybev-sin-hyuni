@@ -1,115 +1,126 @@
-here<!DOCTYPE html>
-for(let z=-550;z<200;z+=50){
-let p; if(proto) p=proto.clone(true); else { p=new THREE.Group();
-const post=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,11,8),pm); post.position.y=5.5; p.add(post);
-const arm=new THREE.Mesh(new THREE.BoxGeometry(2.4,.2,.2),pm); arm.position.y=10.4; p.add(arm); }
-p.position.set(-6,0,z); poleGroup.add(p);
-const y=proto?H*.87:10.3;
-[-.4,0,.4].forEach(f=>{ const w=new THREE.Mesh(wire,wm); w.position.set(-6+f*W,y,z-25); poleGroup.add(w); });
-}
-}
-function buildRails(){
-while(railGroup.children.length) railGroup.remove(railGroup.children[0]);
-const n=Math.ceil((240+trainLen+30)/railL);
-for(let i=0;i<n;i++){ const t=railTile.clone(true); t.position.set(0,0,-240+i*railL); railGroup.add(t); }
-}
-// ---- модели ----
-const loaded={};
-function loadModel(file){ return new Promise(res=>{
-if(!THREE.GLTFLoader) return res(null);
-new THREE.GLTFLoader().load(encodeURI(file),g=>res(g.scene),undefined,e=>{console.warn('Не загрузилась',file,e);res(null);}); }); }
-function fit(src,flip){
-const inner=src.clone(true), pivot=new THREE.Group(); pivot.add(inner);
-const meas=()=>{ pivot.updateMatrixWorld(true); const b=new THREE.Box3().setFromObject(pivot); return {b,s:b.getSize(new THREE.Vector3()),c:b.getCenter(new THREE.Vector3())}; };
-let m=meas(); if(m.s.x>m.s.z){ pivot.rotation.y=Math.PI/2; m=meas(); }
-if(flip){ pivot.rotation.y+=Math.PI; m=meas(); }
-pivot.position.set(-m.c.x,-m.b.min.y,-m.c.z);
-const o=new THREE.Group(); o.add(pivot); o.userData.len=m.s.z; return o;
-}
-function boxCar(isLoco,color,streamlined){
-const g=new THREE.Group(), body=new THREE.Mesh(new THREE.BoxGeometry(2.9,3.2,13.5),new THREE.MeshStandardMaterial({color,roughness:.4}));
-body.position.y=2.1; g.add(body);
-const st=new THREE.Mesh(new THREE.BoxGeometry(2.96,.35,13.55),new THREE.MeshBasicMaterial({color:streamlined?0xd32f2f:0xffeb3b})); st.position.y=1.9; g.add(st);
-const wm=new THREE.MeshBasicMaterial({color:0x223344});
-for(let i=-2;i<=2;i++)[-1.48,1.48].forEach(x=>{ const w=new THREE.Mesh(new THREE.BoxGeometry(.05,.9,1.6),wm); w.position.set(x,2.9,i*2.4); g.add(w); });
-if(isLoco){ const ws=new THREE.Mesh(new THREE.BoxGeometry(2.3,1.1,.05),wm); ws.position.set(0,2.9,-6.77); g.add(ws); }
-return g;
-}
-const trainGroup=new THREE.Group(); scene.add(trainGroup);
-const TRAIN_Y=.3;
-let trainLen=40;
-function buildTrain(type){
-const cfg=TRAINS[type], mf=MODELS[type]||{};
-while(trainGroup.children.length) trainGroup.remove(trainGroup.children[0]);
-let z=0;
-const add=(obj,len)=>{ obj.position.z=z+len/2; trainGroup.add(obj); z+=len+.6; };
-const locoSrc=mf.loco&&loaded[mf.loco], carSrc=mf.car&&loaded[mf.car];
-if(carSrc){
-for(let i=0;i<wagons;i++){ const m=fit(carSrc,!flipModels); add(m,m.userData.len); }
-} else {
-if(locoSrc){ const m=fit(locoSrc,flipModels); add(m,m.userData.len); }
-else add(boxCar(true,cfg.locoColor,cfg.streamlined),13.5);
-for(let i=0;i<wagons;i++) add(boxCar(false,cfg.wagonColor,cfg.streamlined),13.5);
-}
-trainLen=z; if(railGroup) buildRails();
-document.getElementById('hudTrainName').textContent=cfg.name+' ('+wagons+' ваг.)';
-document.getElementById('maxSpdHud').textContent=cfg.maxSpeed;
-orbit.target.set(0,2.5,trainLen/2-5);
-}
-function buildWorld(){
-buildTrees(); buildPoles();
-if(loaded[RAIL]){ fallbackTrack.visible=false; railTile=fit(loaded[RAIL],false); railL=railTile.userData.len; railGroup=strip(railL); buildRails(); }
-if(loaded['panelka.glb']){
-const src=loaded['panelka.glb'].clone(true); const big=src.getObjectByName('Object_32'); if(big&&big.parent) big.parent.remove(big);
-const base=fit(src,false); let i=0;
-for(let z=-560;z<220;z+=140,i++){ const h=base.clone(true), r=i%2===1; h.position.set(r?42:-42,0,z); h.rotation.y=r?Math.PI:0; houseGroup.add(h); }
-}
-}
-// ---- камера (вращение пальцем / мышью) ----
-const orbit={az:.7,el:.28,dist:34,target:new THREE.Vector3(0,2.5,15)};
-const pts=new Map(); let pinch=0;
-const cv=renderer.domElement;
-cv.addEventListener('pointerdown',e=>{ cv.setPointerCapture(e.pointerId); pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); pinch=0; });
-cv.addEventListener('pointermove',e=>{
-const p=pts.get(e.pointerId); if(!p) return;
-if(pts.size===1){ orbit.az-=(e.clientX-p.x)*.006; orbit.el=Math.max(.03,Math.min(1.45,orbit.el+(e.clientY-p.y)*.005)); p.x=e.clientX; p.y=e.clientY; }
-else { p.x=e.clientX; p.y=e.clientY; const a=[...pts.values()], d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
-if(pinch) orbit.dist=Math.max(8,Math.min(120,orbit.dist*pinch/d)); pinch=d; }
-});
-['pointerup','pointercancel','pointerleave'].forEach(ev=>cv.addEventListener(ev,e=>{ pts.delete(e.pointerId); pinch=0; }));
-cv.addEventListener('wheel',e=>{ e.preventDefault(); orbit.dist=Math.max(8,Math.min(120,orbit.dist*(1+e.deltaY*.001))); },{passive:false});
-// ---- интерфейс ----
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Железнодорожный симулятор</title>
+<style>
+body{margin:0;overflow:hidden;background:#87CEEB;font-family:Arial,sans-serif;touch-action:none;user-select:none}
+canvas{display:block;touch-action:none}
+#ui{position:fixed;bottom:20px;left:0;right:0;display:flex;justify-content:space-between;padding:0 20px;z-index:10;pointer-events:none}
+#ui button{pointer-events:auto;width:85px;height:85px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(20,60,120,.75);color:#fff;font-weight:bold;font-size:14px;cursor:pointer;touch-action:none}
+#ui button:active{background:rgba(40,110,200,.95);transform:scale(.95)}
+#btnBrake{background:rgba(160,30,30,.75)!important}
+#btnHorn{position:fixed;right:25px;bottom:120px;width:65px;height:65px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(210,90,0,.85);color:#fff;font-size:24px;z-index:10;cursor:pointer}
+#hud{position:fixed;top:10px;left:10px;color:#fff;text-shadow:1px 1px 2px #000;font-size:16px;font-weight:bold;background:rgba(0,0,0,.6);padding:12px 16px;border-radius:10px;z-index:10;pointer-events:none;line-height:1.5}
+#btnFlip{position:fixed;top:10px;right:10px;z-index:10;padding:10px 14px;border-radius:10px;border:2px solid rgba(255,255,255,.6);background:rgba(0,0,0,.6);color:#fff;font-size:14px;cursor:pointer}
+#radioMsg{position:fixed;top:70px;left:50%;transform:translateX(-50%);color:#ffeb3b;font-weight:bold;background:rgba(0,0,0,.85);padding:10px 20px;border-radius:10px;display:none;z-index:15;border:2px solid #ffeb3b;text-align:center}
+#start{position:fixed;inset:0;background:rgba(15,20,30,.92);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:20;text-align:center;padding:20px;overflow:auto}
+.train-cards{display:flex;gap:15px;flex-wrap:wrap;justify-content:center;margin:16px 0;max-width:750px}
+.card{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);border-radius:12px;padding:15px;width:200px;cursor:pointer;transition:.2s}
+.card.selected{border-color:#4caf50;background:rgba(76,175,80,.2);transform:translateY(-4px)}
+.card h3{margin:0 0 8px;font-size:18px}.card p{margin:0;font-size:13px;color:#ccc;line-height:1.4}
+#wag{display:flex;align-items:center;gap:14px;font-size:18px;margin-bottom:6px}
+#wag button{width:46px;height:46px;border-radius:50%;border:2px solid #fff;background:transparent;color:#fff;font-size:24px;cursor:pointer}
+#btnStart{margin-top:10px;padding:15px 45px;font-size:20px;background:#2e7d32;color:#fff;border:none;border-radius:30px;font-weight:bold;cursor:pointer}
+#loading{position:fixed;inset:0;background:#111;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50;font-size:20px;text-align:center;padding:20px}
+#statusLog{font-size:14px;color:#aaa;margin-top:15px}
+</style>
+</head>
+<body>
+<div id="loading"><div>Подготовка депо... ⏳</div><div id="statusLog">Загрузка 3D-движка...</div></div>
+<div id="hud">Состав: <span id="hudTrainName"></span><br>Скорость: <span id="spd">0</span> / <span id="maxSpdHud">90</span> км/ч<br><span style="font-size:12px;font-weight:normal">Камера: тяни пальцем / колесо мыши</span></div>
+<button id="btnFlip">↔ Развернуть модель</button>
+<div id="radioMsg">📻 Диспетчер: Путь свободен, зелёный!</div>
+<div id="ui"><button id="btnBrake">ТОРМОЗ</button><button id="btnGas">ГАЗ</button></div>
+<button id="btnHorn">📯</button>
+<div id="start">
+<h1>Выбери свой состав</h1>
+<div class="train-cards">
+<div class="card selected" data-type="freight"><h3>🚂 2ТЭ116 (Грузовой)</h3><p>Тепловоз + грузовые вагоны. Медленный разгон, макс. 90 км/ч.</p></div>
+<div class="card" data-type="passenger"><h3>🚆 ЭД4М (Электричка)</h3><p>Моторвагонный состав из вагонов-электричек. Макс. 130 км/ч.</p></div>
+<div class="card" data-type="express"><h3>🚄 ЭВС1 «Сапсан»</h3><p>Скоростной экспресс. Быстрый разгон, макс. 250 км/ч.</p></div>
+</div>
+<div id="wag"><span>Вагонов:</span><button id="wMinus">−</button><b id="wCount">6</b><button id="wPlus">+</button></div>
+<button id="btnStart">ПОЕХАЛИ</button>
+</div>
+<script src="https://jsdelivr.net"></script>
+<script src="https://jsdelivr.net"></script>
+<script src="https://jsdelivr.net"></script>
+<script>
 const $=id=>document.getElementById(id);
-const setWag=n=>{ wagons=Math.max(1,Math.min(12,n)); $('wCount').textContent=wagons; if(loaded.__ready) buildTrain(selectedType); };
-document.querySelectorAll('.card').forEach(c=>c.addEventListener('click',()=>{
-document.querySelectorAll('.card').forEach(x=>x.classList.remove('selected')); c.classList.add('selected');
-selectedType=c.dataset.type; speed=0; setWag(TRAINS[selectedType].wagons); buildTrain(selectedType); }));
-$('wMinus').onclick=()=>setWag(wagons-1); $('wPlus').onclick=()=>setWag(wagons+1);
-$('btnFlip').onclick=()=>{ flipModels=!flipModels; buildTrain(selectedType); };
-$('btnStart').onclick=()=>{ initAudio(); wheels.play().catch(()=>{}); $('start').style.display='none'; gameStarted=true; $('radioMsg').style.display='block'; setTimeout(()=>$('radioMsg').style.display='none',3500); };
-function hold(id,on,off){ const el=$(id); el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();on();}); ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,off)); }
-hold('btnGas',()=>isGas=true,()=>isGas=false); hold('btnBrake',()=>isBrake=true,()=>isBrake=false);
-$('btnHorn').addEventListener('pointerdown',e=>{e.preventDefault();playHorn();});
-addEventListener('keydown',e=>{ if(e.code==='ArrowUp'||e.code==='KeyW')isGas=true; if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space')isBrake=true; if(e.code==='KeyH')playHorn(); });
-addEventListener('keyup',e=>{ if(e.code==='ArrowUp'||e.code==='KeyW')isGas=false; if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space')isBrake=false; });
-addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
-// ---- цикл ----
-let last=performance.now();
-function animate(now){
-requestAnimationFrame(animate);
-const dt=Math.min((now-last)/1000,.1); last=now; const cfg=TRAINS[selectedType];
-if(gameStarted){
-if(isBrake) speed-=cfg.brake*dt; else if(isGas) speed+=cfg.accel*dt*(1-speed/(cfg.maxSpeed*1.1)); else speed-=3*dt;
-speed=Math.max(0,Math.min(cfg.maxSpeed,speed));
-}
-travelled+=speed/3.6*dt;
-strips.forEach(s=>s.g.position.z=travelled%s.step);
-sleepers.position.z=travelled%1.5;
-const sh=Math.min(speed/250,1)*.03;
-trainGroup.position.y=TRAIN_Y+Math.sin(now*.03)*sh; trainGroup.rotation.z=Math.sin(now*.021)*sh*.2;
-const ce=Math.cos(orbit.el);
-camera.position.set(orbit.target.x+orbit.dist*Math.sin(orbit.az)*ce, orbit.target.y+orbit.dist*Math.sin(orbit.el), orbit.target.z+orbit.dist*Math.cos(orbit.az)*ce);
-camera.lookAt(orbit.target);
-$('spd').textContent=Math.
+const statusLog=$('statusLog');
+if(typeof THREE==='undefined'){
+  $('loading').innerHTML="Ошибка загрузки 3D-движка. Проверь интернет.";
+}else{
+  const TRAINS={
+    freight:{name:"2ТЭ116 (Грузовой)",maxSpeed:90,accel:8,brake:18,wagons:6,locoColor:0x1b5e20,wagonColor:0x6d4c41,streamlined:false},
+    passenger:{name:"ЭД4М (Электричка)",maxSpeed:130,accel:15,brake:28,wagons:5,locoColor:0xb71c1c,wagonColor:0x1565c0,streamlined:false},
+    express:{name:"ЭВС1 «Сапсан»",maxSpeed:250,accel:30,brake:45,wagons:5,locoColor:0xeeeeee,wagonColor:0xe0e0e0,streamlined:true}
+  };
+  const MODELS={freight:{loco:'2te116-.glb'},passenger:{car:'rzd_train.glb'},express:{}};
+  const RAIL='railway_track_train_route_railway_parts_rail.glb',TREE='tree_low_poly_lowpoly.glb';
+  const FILES=['2te116-.glb','rzd_train.glb','panelka.glb',RAIL,TREE];
+  let railGroup=null,railTile=null,railL=4;
+  let selectedType='freight',wagons=6,speed=0,isGas=false,isBrake=false,gameStarted=false,travelled=0,flipModels=false;
 
- 
+  let audioCtx=null,engineOsc=null,engineGain=null;
+  function initAudio(){
+    if(audioCtx){if(audioCtx.state==='suspended')audioCtx.resume();return;}
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    audioCtx=new AC();engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineOsc.frequency.value=40;
+    const f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=250;
+    engineGain=audioCtx.createGain();engineGain.gain.value=0;
+    engineOsc.connect(f);f.connect(engineGain);engineGain.connect(audioCtx.destination);engineOsc.start();
+  }
+  const WHEEL_FILE='Стук_колёс___Стук_колёс_у_пассажирского_поезда__www_lightaudio_ru_.m4a';
+  const HORN_FILE='Гудки__свистки__тифоны_поездов_Ярославского_направления_.mp3';
+  const wheels=new Audio();wheels.loop=true;wheels.volume=0;wheels.preload='auto';
+  try{wheels.preservesPitch=false;wheels.mozPreservesPitch=false;wheels.webkitPreservesPitch=false;}catch(e){}
+  const hornA=new Audio();hornA.preload='auto';
+  let HORN_CLIPS=[{s:0,d:2.8},{s:3.5,d:5.0}],hornOK=false,hornI=0,hornT=null;
+  async function pick(list){for(const u of list){try{const r=await fetch(encodeURI(u),{method:'HEAD'});if(r.ok)return u;}catch(e){}}return null;}
+  pick(['wheels.mp3',WHEEL_FILE.normalize('NFC'),WHEEL_FILE.normalize('NFD')]).then(u=>{if(!u)return;
+    wheels.src=encodeURI(u);if(u!=='wheels.mp3')wheels.addEventListener('loadedmetadata',()=>{wheels.currentTime=60;},{once:true});
+    if(gameStarted)wheels.play().catch(()=>{});});
+  pick(['horns.mp3',HORN_FILE.normalize('NFC'),HORN_FILE.normalize('NFD')]).then(u=>{if(!u)return;
+    hornA.src=encodeURI(u);hornOK=true;if(u!=='horns.mp3')HORN_CLIPS=[{s:41.8,d:2.8},{s:87.3,d:5.0}];});
+  function updateAudio(v){
+    wheels.volume=Math.min(1,v/40)*.85;wheels.playbackRate=Math.max(.5,Math.min(1.8,.5+v/100));
+    if(!audioCtx)return;
+    engineOsc.frequency.setTargetAtTime(40+v*1.2,audioCtx.currentTime,.2);
+    engineGain.gain.setTargetAtTime(Math.min(.12,v*.002+.01),audioCtx.currentTime,.2);
+  }
+  function playHorn(){
+    initAudio();
+    if(hornOK&&hornA.readyState>0&&!hornA.error){
+      const c=HORN_CLIPS[hornI++%HORN_CLIPS.length];clearTimeout(hornT);
+      hornA.currentTime=c.s;hornA.volume=1;hornA.play().catch(()=>{});hornT=setTimeout(()=>hornA.pause(),c.d*1000);return;
+    }
+    if(!audioCtx)return;const t=audioCtx.currentTime;
+    const freqs=selectedType==='express'?[370,466]:[220,277];
+    freqs.forEach(fr=>{
+      const o=audioCtx.createOscillator();o.type='sawtooth';o.frequency.value=fr;
+      const g=audioCtx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.08);
+      g.gain.setValueAtTime(.1,t+.7);g.gain.linearRampToValueAtTime(0,t+.9);
+      o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.9);
+    });
+  }
+
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0x87CEEB);scene.fog=new THREE.Fog(0x87CEEB,120,380);
+  const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,1000);
+  const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x555555,1.0));
+  const sun=new THREE.DirectionalLight(0xfff5e6,.9);sun.position.set(50,100,50);scene.add(sun);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.MeshStandardMaterial({color:0x3b7a2a}));
+  ground.rotation.x=-Math.PI/2;scene.add(ground);
+  const fallbackTrack=new THREE.Group();scene.add(fallbackTrack);
+  const railMat=new THREE.MeshStandardMaterial({color:0x555555,metalness:.8,roughness:.3});
+  [-.75,.75].forEach(x=>{const r=new THREE.Mesh(new THREE.BoxGeometry(.12,.15,2000),railMat);r.position.set(x,.15,0);fallbackTrack.add(r);});
+  const sleepers=new THREE.Group();fallbackTrack.add(sleepers);
+  const slGeo=new THREE.BoxGeometry(2.6,.1,.25),slMat=new THREE.MeshStandardMaterial({color:0x3e2723});
+  for(let z=-500;z<200;z+=1.5){const s=new THREE.Mesh(slGeo,slMat);s.position.set(0,.05,z);sleepers.add(s);}
+  const strips=[];
+  function strip(step){const g=new THREE.Group();scene.add(g);strips.push({g,step});return g;}
+  const treeGroup=strip(100),poleGroup=strip(50),houseGroup=strip(140);
