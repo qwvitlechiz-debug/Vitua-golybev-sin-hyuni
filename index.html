@@ -52,7 +52,7 @@ canvas{display:block;touch-action:none}
   'examples/js/controls/OrbitControls.js'
 ].forEach(f => document.write('<scr'+'ipt src="https://cdnjs.'+'://cloudflare.com' + f + '"></scr'+'ipt>'));
   </script>
-const $=id=>document.getElementById(id),statusLog=$('statusLog');
+const $=id=window.onerror=(m,u,l)=>{statusLog.innerHTML='<span style="color:#ff5252">'+m+' (стр.'+l+')</span>';};>document.getElementById(id),statusLog=$('statusLog');
 if(typeof THREE==='undefined'){$('loading').innerHTML="Ошибка загрузки 3D-движка. Проверь интернет.";}else{
 const TRAINS={
   freight:{name:"2ТЭ116 (Грузовой)",maxSpeed:90,accel:8,brake:18,wagons:6,locoColor:0x1b5e20,wagonColor:0x6d4c41,streamlined:false},
