@@ -44,11 +44,14 @@ canvas{display:block;touch-action:none}
 <div id="wag"><span>Вагонов:</span><button id="wMinus">−</button><b id="wCount">6</b><button id="wPlus">+</button></div>
 <button id="btnStart">ПОЕХАЛИ</button>
 </div>
-<script src="https://cloudflare.com"></script>
-<script src="https://cloudflare.com"></script>
-<script src="https://cloudflare.com"></script>
-<script src="https://cloudflare.com"></script>
 <script>
+new Array(
+  'three.min.js',
+  'examples/js/loaders/GLTFLoader.js',
+  'examples/js/loaders/DRACOLoader.js',
+  'examples/js/controls/OrbitControls.js'
+).forEach(f => document.write('<scr'+'ipt src="https://cdnjs.'+'://cloudflare.com' + f + '"></scr'+'ipt>'));
+</script>
   const $=id=>document.getElementById(id);
 const statusLog=$('statusLog');
 window.onerror=(m,u,l)=>{statusLog.innerHTML='<span style="color:#ff5252">Ошибка: '+m+' (стр.'+l+')</span>';};
