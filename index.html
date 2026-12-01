@@ -44,88 +44,184 @@ canvas{display:block;touch-action:none}
 <div id="wag"><span>Вагонов:</span><button id="wMinus">−</button><b id="wCount">6</b><button id="wPlus">+</button></div>
 <button id="btnStart">ПОЕХАЛИ</button>
 </div>
-
 <script src="https://jsdelivr.net"></script>
 <script src="https://jsdelivr.net"></script>
 <script src="https://jsdelivr.net"></script>
 <script src="https://jsdelivr.net"></script>
-
 <script>
-const $=id=>document.getElementById(id);
-const statusLog=$('statusLog');
-if(typeof THREE==='undefined'){
-  $('loading').innerHTML="Ошибка загрузки 3D-движка. Проверь интернет.";
-}else{
-  const TRAINS={
-    freight:{name:"2ТЭ116 (Грузовой)",maxSpeed:90,accel:8,brake:18,wagons:6,locoColor:0x1b5e20,wagonColor:0x6d4c41,streamlined:false},
-    passenger:{name:"ЭД4М (Электричка)",maxSpeed:130,accel:15,brake:28,wagons:5,locoColor:0xb71c1c,wagonColor:0x1565c0,streamlined:false},
-    express:{name:"ЭВС1 «Сапсан»",maxSpeed:250,accel:30,brake:45,wagons:5,locoColor:0xeeeeee,wagonColor:0xe0e0e0,streamlined:true}
-  };
-  const MODELS={freight:{loco:'2te116-.glb'},passenger:{car:'rzd_train.glb'},express:{}};
-  const RAIL='railway_track_train_route_railway_parts_rail.glb',TREE='tree_low_poly_lowpoly.glb';
-  const FILES=['2te116-.glb','rzd_train.glb','panelka.glb',RAIL,TREE];
-  let railGroup=null,railTile=null,railL=4;
-  let selectedType='freight',wagons=6,speed=0,isGas=false,isBrake=false,gameStarted=false,travelled=0,flipModels=false;
+const $=id=>document.getElementById(id),statusLog=$('statusLog');
+if(typeof THREE==='undefined'){$('loading').innerHTML="Ошибка загрузки 3D-движка. Проверь интернет.";}else{
+const TRAINS={
+  freight:{name:"2ТЭ116 (Грузовой)",maxSpeed:90,accel:8,brake:18,wagons:6,locoColor:0x1b5e20,wagonColor:0x6d4c41,streamlined:false},
+  passenger:{name:"ЭД4М (Электричка)",maxSpeed:130,accel:15,brake:28,wagons:5,locoColor:0xb71c1c,wagonColor:0x1565c0,streamlined:false},
+  express:{name:"ЭВС1 «Сапсан»",maxSpeed:250,accel:30,brake:45,wagons:5,locoColor:0xeeeeee,wagonColor:0xe0e0e0,streamlined:true}
+};
+const MODELS={freight:{loco:'2te116-.glb'},passenger:{car:'rzd_train.glb'},express:{}};
+const RAIL='railway_track_train_route_railway_parts_rail.glb',TREE='tree_low_poly_lowpoly.glb';
+const FILES=new Array('2te116-.glb','rzd_train.glb','panelka.glb',RAIL,TREE);
+let railGroup=null,railTile=null,railL=4,selectedType='freight',wagons=6,speed=0,isGas=false,isBrake=false,gameStarted=false,travelled=0,flipModels=false;
 
-  let audioCtx=null,engineOsc=null,engineGain=null;
-  function initAudio(){
-    if(audioCtx){if(audioCtx.state==='suspended')audioCtx.resume();return;}
-    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-    audioCtx=new AC();engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineOsc.frequency.value=40;
-    const f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=250;
-    engineGain=audioCtx.createGain();engineGain.gain.value=0;
-    engineOsc.connect(f);f.connect(engineGain);engineGain.connect(audioCtx.destination);engineOsc.start();
+let audioCtx=null,engineOsc=null,engineGain=null;
+function initAudio(){
+  if(audioCtx){if(audioCtx.state==='suspended')audioCtx.resume();return;}
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  audioCtx=new AC();engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineOsc.frequency.value=40;
+  const f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=250;
+  engineGain=audioCtx.createGain();engineGain.gain.value=0;
+  engineOsc.connect(f);f.connect(engineGain);engineGain.connect(audioCtx.destination);engineOsc.start();
+}
+const WF='Стук_колёс___Стук_колёс_у_пассажирского_поезда__www_lightaudio_ru_.m4a';
+const HF='Гудки__свистки__тифоны_поездов_Ярославского_направления_.mp3';
+const wheels=new Audio();wheels.loop=true;wheels.volume=0;wheels.preload='auto';
+try{wheels.preservesPitch=false;wheels.mozPreservesPitch=false;wheels.webkitPreservesPitch=false;}catch(e){}
+const hornA=new Audio();hornA.preload='auto';
+let HORN_CLIPS=new Array({s:0,d:2.8},{s:3.5,d:5.0}),hornOK=false,hornI=0,hornT=null;
+async function pick(list){for(const u of list){try{const r=await fetch(encodeURI(u),{method:'HEAD'});if(r.ok)return u;}catch(e){}}return null;}
+pick(new Array('wheels.mp3',WF.normalize('NFC'),WF.normalize('NFD'))).then(u=>{if(!u)return;wheels.src=encodeURI(u);if(u!=='wheels.mp3')wheels.addEventListener('loadedmetadata',()=>{wheels.currentTime=60;},{once:true});if(gameStarted)wheels.play().catch(()=>{});});
+pick(new Array('horns.mp3',HF.normalize('NFC'),HF.normalize('NFD'))).then(u=>{if(!u)return;hornA.src=encodeURI(u);hornOK=true;if(u!=='horns.mp3')HORN_CLIPS=new Array({s:41.8,d:2.8},{s:87.3,d:5.0});});
+function updateAudio(v){
+  wheels.volume=Math.min(1,v/40)*.85;wheels.playbackRate=Math.max(.5,Math.min(1.8,.5+v/100));
+  if(!audioCtx)return;engineOsc.frequency.setTargetAtTime(40+v*1.2,audioCtx.currentTime,.2);engineGain.gain.setTargetAtTime(Math.min(.12,v*.002+.01),audioCtx.currentTime,.2);
+}
+function playHorn(){
+  initAudio();
+  if(hornOK&&hornA.readyState>0&&!hornA.error){
+    const c=HORN_CLIPS.at(hornI++%HORN_CLIPS.length);clearTimeout(hornT);hornA.currentTime=c.s;hornA.volume=1;hornA.play().catch(()=>{});hornT=setTimeout(()=>hornA.pause(),c.d*1000);return;
   }
-  const WHEEL_FILE='Стук_колёс___Стук_колёс_у_пассажирского_поезда__www_lightaudio_ru_.m4a';
-  const HORN_FILE='Гудки__свистки__тифоны_поездов_Ярославского_направления_.mp3';
-  const wheels=new Audio();wheels.loop=true;wheels.volume=0;wheels.preload='auto';
-  try{wheels.preservesPitch=false;wheels.mozPreservesPitch=false;wheels.webkitPreservesPitch=false;}catch(e){}
-  const hornA=new Audio();hornA.preload='auto';
-  let HORN_CLIPS=[{s:0,d:2.8},{s:3.5,d:5.0}],hornOK=false,hornI=0,hornT=null;
-  async function pick(list){for(const u of list){try{const r=await fetch(encodeURI(u),{method:'HEAD'});if(r.ok)return u;}catch(e){}}return null;}
-  pick(['wheels.mp3',WHEEL_FILE.normalize('NFC'),WHEEL_FILE.normalize('NFD')]).then(u=>{if(!u)return;
-    wheels.src=encodeURI(u);if(u!=='wheels.mp3')wheels.addEventListener('loadedmetadata',()=>{wheels.currentTime=60;},{once:true});
-    if(gameStarted)wheels.play().catch(()=>{});});
-  pick(['horns.mp3',HORN_FILE.normalize('NFC'),HORN_FILE.normalize('NFD')]).then(u=>{if(!u)return;
-    hornA.src=encodeURI(u);hornOK=true;if(u!=='horns.mp3')HORN_CLIPS=[{s:41.8,d:2.8},{s:87.3,d:5.0}];});
-  function updateAudio(v){
-    wheels.volume=Math.min(1,v/40)*.85;wheels.playbackRate=Math.max(.5,Math.min(1.8,.5+v/100));
-    if(!audioCtx)return;
-    engineOsc.frequency.setTargetAtTime(40+v*1.2,audioCtx.currentTime,.2);
-    engineGain.gain.setTargetAtTime(Math.min(.12,v*.002+.01),audioCtx.currentTime,.2);
+  if(!audioCtx)return;const t=audioCtx.currentTime;
+  const freqs=selectedType==='express'?new Array(370,466):new Array(220,277);
+  freqs.forEach(fr=>{
+    const o=audioCtx.createOscillator();o.type='sawtooth';o.frequency.value=fr;
+    const g=audioCtx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.08);g.gain.setValueAtTime(.1,t+.7);g.gain.linearRampToValueAtTime(0,t+.9);
+    o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.9);
+  });
+}
+
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x87CEEB);scene.fog=new THREE.Fog(0x87CEEB,120,380);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,1000);camera.position.set(16,10,-15);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(renderer.domElement);
+const orbit=new THREE.OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.maxPolarAngle=Math.PI/2-.04;orbit.minDistance=6;orbit.maxDistance=90;
+scene.add(new THREE.HemisphereLight(0xffffff,0x555555,1));
+const sun=new THREE.DirectionalLight(0xfff5e6,.9);sun.position.set(50,100,50);scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.MeshStandardMaterial({color:0x3b7a2a}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+const fallbackTrack=new THREE.Group();scene.add(fallbackTrack);
+const railMat=new THREE.MeshStandardMaterial({color:0x555555,metalness:.8,roughness:.3});
+new Array(-.75,.75).forEach(x=>{const r=new THREE.Mesh(new THREE.BoxGeometry(.12,.15,2000),railMat);r.position.set(x,.15,0);fallbackTrack.add(r);});
+const sleepers=new THREE.Group();fallbackTrack.add(sleepers);
+const slGeo=new THREE.BoxGeometry(2.6,.1,.25),slMat=new THREE.MeshStandardMaterial({color:0x3e2723});
+for(let z=-500;z<200;z+=1.5){const s=new THREE.Mesh(slGeo,slMat);s.position.set(0,.05,z);sleepers.add(s);}
+const strips=new Array();
+function strip(step){const g=new THREE.Group();scene.add(g);strips.push({g,step});return g;}
+const treeGroup=strip(100),poleGroup=strip(50),houseGroup=strip(140);
+function fitH(src,height){
+  const inner=src.clone(true),pivot=new THREE.Group();pivot.add(inner);
+  const meas=()=>{pivot.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(pivot);return{b,s:b.getSize(new THREE.Vector3()),c:b.getCenter(new THREE.Vector3())};};
+  let m=meas();if(m.s.y>0)pivot.scale.setScalar(height/m.s.y);m=meas();pivot.position.set(-m.c.x,-m.b.min.y,-m.c.z);
+  const o=new THREE.Group();o.add(pivot);return o;
+}
+function buildTrees(){
+  const src=loaded[TREE],protos=new Array();
+  if(src){for(let i=0;i<2;i++){const c=src.clone(true),r=c.getObjectByName('RootNode');if(r)r.children.filter((_,k)=>k!==i).forEach(x=>r.remove(x));protos.push(fitH(c,9));}}
+  else for(let i=0;i<2;i++){const t=new THREE.Group(),a=new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,2.5,6),new THREE.MeshStandardMaterial({color:0x5d4037}));a.position.y=1.25;t.add(a);const b=new THREE.Mesh(new THREE.ConeGeometry(2.2,5,7),new THREE.MeshStandardMaterial({color:i?0x388e3c:0x2e7d32}));b.position.y=5;t.add(b);protos.push(t);}
+  for(let z=-500;z<200;z+=25)new Array(-18,22).forEach((x,idx)=>{const t=protos.at(idx).clone(true);t.position.set(x,0,z);treeGroup.add(t);});
+}
+function buildPoles(){
+  const wm=new THREE.MeshBasicMaterial({color:0x111111}),wire=new THREE.BoxGeometry(.04,.04,50),pm=new THREE.MeshStandardMaterial({color:0x777777});
+  for(let z=-550;z<200;z+=50){
+    const p=new THREE.Group(),post=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,11,8),pm);post.position.y=5.5;p.add(post);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(2.4,.2,.2),pm);arm.position.y=10.4;p.add(arm);p.position.set(-6,0,z);poleGroup.add(p);
+    new Array(-1,0,1).forEach(f=>{const w=new THREE.Mesh(wire,wm);w.position.set(-6+f,10.3,z-25);poleGroup.add(w);});
   }
-  function playHorn(){
-    initAudio();
-    if(hornOK&&hornA.readyState>0&&!hornA.error){
-      const c=HORN_CLIPS[hornI++%HORN_CLIPS.length];clearTimeout(hornT);
-      hornA.currentTime=c.s;hornA.volume=1;hornA.play().catch(()=>{});hornT=setTimeout(()=>hornA.pause(),c.d*1000);return;
-    }
-    if(!audioCtx)return;const t=audioCtx.currentTime;
-   const freqs = selectedType === 'express' ? new Array(370, 466) : new Array(220, 277);
+}
+function buildRails(){
+  while(railGroup.children.length)railGroup.remove(railGroup.children.at(0));
+  const n=Math.ceil((240+trainLen+30)/railL);
+  for(let i=0;i<n;i++){const t=railTile.clone(true);t.position.set(0,0,-240+i*railL);railGroup.add(t);}
+}
 
-    freqs.forEach(fr=>{
-      const o=audioCtx.createOscillator();o.type='sawtooth';o.frequency.value=fr;
-      const g=audioCtx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.08);
-      g.gain.setValueAtTime(.1,t+.7);g.gain.linearRampToValueAtTime(0,t+.9);
-      o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.9);
-    });
+const loaded={},gltfLoader=THREE.GLTFLoader?new THREE.GLTFLoader():null;
+if(gltfLoader&&THREE.DRACOLoader){const d=new THREE.DRACOLoader();d.setDecoderPath('https://gstatic.com');gltfLoader.setDRACOLoader(d);}
+function loadModel(file,idx){
+  return new Promise(res=>{
+    if(!gltfLoader)return res(null);
+    let done=false;const timer=setTimeout(()=>{if(!done){done=true;res(null);}},6000);
+    gltfLoader.load(encodeURI(file),g=>{if(!done){done=true;clearTimeout(timer);res(g.scene);}},xhr=>{if(xhr.total>0)statusLog.textContent='Модель '+idx+' из '+FILES.length+': '+file+' ('+Math.min(100,Math.round(xhr.loaded/xhr.total*100))+'%)';},()=>{if(!done){done=true;clearTimeout(timer);res(null);}});
+  });
+}
+function fit(src,flip){
+  const inner=src.clone(true),pivot=new THREE.Group();pivot.add(inner);
+  const meas=()=>{pivot.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(pivot);return{b,s:b.getSize(new THREE.Vector3()),c:b.getCenter(new THREE.Vector3())};};
+  let m=meas();if(m.s.x>m.s.z){pivot.rotation.y=Math.PI/2;m=meas();}
+  if(flip){pivot.rotation.y+=Math.PI;m=meas();}
+  pivot.position.set(-m.c.x,-m.b.min.y,-m.c.z);
+  const o=new THREE.Group();o.add(pivot);o.userData.len=m.s.z||4;return o;
+}
+function boxCar(isLoco,color,streamlined){
+  const g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(2.9,3.2,13.5),new THREE.MeshStandardMaterial({color,roughness:.4}));body.position.y=2.1;g.add(body);
+  const st=new THREE.Mesh(new THREE.BoxGeometry(2.96,.35,13.55),new THREE.MeshBasicMaterial({color:streamlined?0xd32f2f:0xffeb3b}));st.position.y=1.9;g.add(st);
+  const wm=new THREE.MeshBasicMaterial({color:0x223344});
+  for(let i=-2;i<=2;i++)new Array(-1.48,1.48).forEach(x=>{const w=new THREE.Mesh(new THREE.BoxGeometry(.05,.9,1.6),wm);w.position.set(x,2.9,i*2.4);g.add(w);});
+  if(isLoco){const ws=new THREE.Mesh(new THREE.BoxGeometry(2.3,1.1,.05),wm);ws.position.set(0,2.9,-6.77);g.add(ws);}
+  return g;
+}
+
+const trainGroup=new THREE.Group();trainGroup.position.y=.3;scene.add(trainGroup);let trainLen=40;
+function buildTrain(type){
+  const cfg=TRAINS[type],mf=MODELS[type]||{};
+  while(trainGroup.children.length)trainGroup.remove(trainGroup.children.at(0));
+  let z=0;const add=(obj,len)=>{obj.position.z=z+len/2;trainGroup.add(obj);z+=len+.6;};
+  const locoSrc=mf.loco&&loaded[mf.loco],carSrc=mf.car&&loaded[mf.car];
+  if(carSrc){for(let i=0;i<wagons;i++){const m=fit(carSrc,!flipModels);add(m,m.userData.len);}}
+  else{
+    if(locoSrc){const m=fit(locoSrc,flipModels);add(m,m.userData.len);}else add(boxCar(true,cfg.locoColor,cfg.streamlined),13.5);
+    for(let i=0;i<wagons;i++)add(boxCar(false,cfg.wagonColor,cfg.streamlined),13.5);
   }
+  trainLen=z;if(railGroup)buildRails();
+  $('hudTrainName').textContent=cfg.name+' ('+wagons+' ваг.)';$('maxSpdHud').textContent=cfg.maxSpeed;
+  orbit.target.set(0,2.5,trainLen/2-5);
+}
+function buildWorld(){
+  buildTrees();buildPoles();
+  if(loaded[RAIL]){fallbackTrack.visible=false;railTile=fit(loaded[RAIL],false);railL=railTile.userData.len||4;railGroup=strip(railL);buildRails();}
+  if(loaded['panelka.glb']){
+    const src=loaded['panelka.glb'].clone(true),big=src.getObjectByName('Object_32');if(big&&big.parent)big.parent.remove(big);
+    const house=fitH(src,18);for(let z=-560;z<200;z+=140){const h=house.clone(true);h.position.set(35,0,z);houseGroup.add(h);}
+  }
+}
 
-  const scene=new THREE.Scene();scene.background=new THREE.Color(0x87CEEB);scene.fog=new THREE.Fog(0x87CEEB,120,380);
-  const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,1000);
-  camera.position.set(16,10,-15);
-  const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(renderer.domElement);
-  const orbit=new THREE.OrbitControls(camera,renderer.domElement);
-  orbit.enableDamping=true;orbit.maxPolarAngle=Math.PI/2-.04;orbit.minDistance=6;orbit.maxDistance=90;
+document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{document.querySelectorAll('.card').forEach(x=>x.classList.remove('selected'));c.classList.add('selected');selectedType=c.dataset.type;wagons=TRAINS[selectedType].wagons;$('wCount').textContent=wagons;});
+$('wMinus').onclick=()=>{if(wagons>1){wagons--;$('wCount').textContent=wagons;}};
+$('wPlus').onclick=()=>{if(wagons<15){wagons++;$('wCount').textContent=wagons;}};
+$('btnFlip').onclick=()=>{flipModels=!flipModels;buildTrain(selectedType);};
+$('btnHorn').onclick=playHorn;
+const bindHold=(btn,fn)=>{btn.addEventListener('pointerdown',e=>{e.preventDefault();fn(true);});new Array('pointerup','pointerleave','pointercancel').forEach(ev=>btn.addEventListener(ev,()=>fn(false)));};
+bindHold($('btnGas'),v=>isGas=v);bindHold($('btnBrake'),v=>isBrake=v);
+window.addEventListener('keydown',e=>{if(e.code==='ArrowUp'||e.code==='KeyW')isGas=true;if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space')isBrake=true;if(e.code==='KeyH')playHorn();});
+window.addEventListener('keyup',e=>{if(e.code==='ArrowUp'||e.code==='KeyW')isGas=false;if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space')isBrake=false;});
+$('btnStart').onclick=()=>{initAudio();if(wheels.src)wheels.play().catch(()=>{});buildTrain(selectedType);$('start').style.display='none';gameStarted=true;$('radioMsg').style.display='block';setTimeout(()=>$('radioMsg').style.display='none',4000);};
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
-  scene.add(new THREE.HemisphereLight(0xffffff,0x555555,1.0));
-  const sun=new THREE.DirectionalLight(0xfff5e6,.9);sun.position.set(50,100,50);scene.add(sun);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.MeshStandardMaterial({color:0x3b7a2a}));
-  ground.rotation.x=-Math.PI/2;scene.add(ground);
-  const fallbackTrack=new THREE.Group();scene.add(fallbackTrack);
-  const railMat=new THREE.MeshStandardMaterial({color:0x555555,metalness:.8,roughness:.3});
-  [-.75,.75].forEach(x=>{const r=new THREE.Mesh(new THREE.BoxGeometry(.12,.15,2000),railMat);r.position.set(x,.15,0);fallbackTrack.add(r);});
-  const sleepers=new THREE.Group();fallbackTrack.add(sleepers);
-  const slGeo=new THREE.BoxGeometry(2.6,.1,.25),slMat=new THREE.MeshStandardMaterial({color:0x3e2723});
+let last=performance.now();
+function animate(now){
+  requestAnimationFrame(animate);
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  const cfg=TRAINS[selectedType];
+  if(gameStarted){
+    if(isGas)speed=Math.min(cfg.maxSpeed,speed+cfg.accel*dt);
+    else if(isBrake)speed=Math.max(0,speed-cfg.brake*dt);
+    else speed=Math.max(0,speed-2*dt);
+  }
+  const mps=speed/3.6;travelled+=mps*dt;
+  sleepers.position.z=travelled%1.5;strips.forEach(s=>s.g.position.z=travelled%s.step);
+  $('spd').textContent=Math.round(speed);updateAudio(speed);orbit.update();renderer.render(scene,camera);
+}
+animate(performance.now());
 
+(async function init(){
+  for(let i=0;i<FILES.length;i++){const f=FILES.at(i);statusLog.textContent='Скачано моделей: '+i+' из '+FILES.length+' ('+f+')';loaded[f]=await loadModel(f,i+1);}
+  buildWorld();buildTrain(selectedType);$('loading').style.display='none';$('start').style.display='flex';
+})();
+}
+</script>
+</body>
+</html>
