@@ -44,13 +44,13 @@ canvas{display:block;touch-action:none}
 <div id="wag"><span>Вагонов:</span><button id="wMinus">−</button><b id="wCount">6</b><button id="wPlus">+</button></div>
 <button id="btnStart">ПОЕХАЛИ</button>
 </div>
+<script src="three.min.js"></script>
 <script>
-new Array(
-  'three.min.js',
-  'examples/js/loaders/GLTFLoader.js',
-  'examples/js/loaders/DRACOLoader.js',
-  'examples/js/controls/OrbitControls.js'
-).forEach(f => document.write('<scr'+'ipt src="https://cdnjs.'+'://cloudflare.com' + f + '"></scr'+'ipt>'));
+new Array('GLTFLoader.js','DRACOLoader.js','OrbitControls.js').forEach(f=>{
+  const s=document.createElement('script');
+  s.src='https://cdn.'+'jsdelivr.net/npm/three@0.128.0/examples/js/'+(f==='OrbitControls.js'?'controls/':'loaders/')+f;
+  document.head.appendChild(s);
+});
 </script>
   const $=id=>document.getElementById(id);
 const statusLog=$('statusLog');
