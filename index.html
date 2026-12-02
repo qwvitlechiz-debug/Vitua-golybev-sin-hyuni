@@ -29,7 +29,7 @@ canvas { display:block; touch-action:none; }
 </head>
 <body>
 <div id="loading"><div>Подготовка депо... ⏳</div><div id="statusLog">Загрузка 3D-движка...</div></div>
-<div id="hud">Состав: <span id="hudTrainName"></span><br>Скорость: <span id="spd">0</span> / <span id="maxSpdHud">90</span> км/ч<br><span style="font-size:12px;font-weight:normal">Камера: тяни пальцем / колесо мыши</span></div>
+<div id="hud">Состав: <span id="hudTrainName"></span><br>Скорость: <span id="spd">0</span> / <span id="maxSpdHud">90</span> км/ч<br><span style="font-size:12px;font-weight:normal">Камера: тяни пальцем / колесо мыши</span><br><span id="sndInfo" style="font-size:11px;font-weight:normal">Звук:</span></div>
 <div id="mload" style="position:fixed;bottom:4px;left:50%;transform:translateX(-50%);color:#fff;font-size:11px;z-index:9;pointer-events:none;text-shadow:1px 1px 2px #000"></div>
 <button id="btnFlip">↔ Развернуть модель</button>
 <div id="radioMsg">📻 Диспетчер: Путь свободен, зелёный!</div>
@@ -87,11 +87,16 @@ const wheels=new Audio(); wheels.loop=true; wheels.volume=0; wheels.preload='aut
 try{ wheels.preservesPitch=false; wheels.mozPreservesPitch=false; wheels.webkitPreservesPitch=false; }catch(e){}
 const hornA=new Audio(); hornA.preload='auto';
 let HORN_CLIPS=[[0,2.8],[3.5,5.0]], hornOK=false, hornI=0, hornT=null;
-async function pick(list){ for(const u of list){ try{ const r=await fetch(encodeURI(u),{method:'HEAD'}); if(r.ok) return u; }catch(e){} } return null; }
-pick(['wheels.mp3',WHEEL_FILE.normalize('NFC'),WHEEL_FILE.normalize('NFD')]).then(u=>{ if(!u) return;
+let REPO=null;
+async function repoFiles(){ if(REPO) return REPO; try{ const r=await fetch('https://api.github.com/repos/qwvitlechiz-debug/Vitua-golybev-sin-hyuni/contents/'); REPO=(await r.json()).map(f=>f.name); }catch(e){ REPO=[]; } return REPO; }
+async function pick(list){ for(const u of list){ try{ const r=await fetch(encodeURI(u),{method:'HEAD'}); if(r.ok) return u; }catch(e){} }
+const files=await repoFiles(), wh=list[0]==='wheels.mp3';
+return files.find(n=>wh?/\.(m4a|aac|ogg|wav)$/i.test(n):(/\.mp3$/i.test(n)&&n!=='wheels.mp3'&&n!=='horns.mp3'))||null; }
+function snd(n,u){ const e=document.getElementById('sndInfo'); if(e) e.textContent+=' '+n+': '+(u?'ок':'нет файла')+';'; }
+pick(['wheels.mp3',WHEEL_FILE.normalize('NFC'),WHEEL_FILE.normalize('NFD')]).then(u=>{ snd('колёса',u); if(!u) return;
 wheels.src=encodeURI(u); if(u!=='wheels.mp3') wheels.addEventListener('loadedmetadata',()=>{ wheels.currentTime=60; },{once:true});
 if(gameStarted) wheels.play().catch(()=>{}); });
-pick(['horns.mp3',HORN_FILE.normalize('NFC'),HORN_FILE.normalize('NFD')]).then(u=>{ if(!u) return;
+pick(['horns.mp3',HORN_FILE.normalize('NFC'),HORN_FILE.normalize('NFD')]).then(u=>{ snd('гудки',u); if(!u) return;
 hornA.src=encodeURI(u); hornOK=true; if(u!=='horns.mp3') HORN_CLIPS=[[41.8,2.8],[87.3,5.0]]; });
 function updateAudio(v){
 wheels.volume=Math.min(1,v/40)*.85; wheels.playbackRate=Math.max(.5,Math.min(1.8,.5+v/100));
