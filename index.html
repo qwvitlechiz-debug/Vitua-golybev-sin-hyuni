@@ -76,13 +76,13 @@ loadScript(['https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTF
 window.onerror=function(m,u,l){var e=document.getElementById('statusLog');if(e)e.textContent='Ошибка: '+m+' (строка '+l+')';};
 function runGame(){
 if (typeof THREE === 'undefined') {
-document.getElementById('loading').innerHTML = "Ошибка загрузки 3D-движка. Проверь интернет.";
-} else {
-const VIS=2.5;
-// cab = глаза машиниста (x вбок, y высота над рельсами, z от носа назад); salon = высота глаз в салоне
-const TRAINS = {
-freight:   { name:"2ТЭ116 (Грузовой)",     maxSpeed:90,  accel:14, brake:18, wagons:6,  legacy:'freight',   locoColor:0x1b5e20, wagonColor:0x6d4c41, cab:{x:-.5,y:4.0,z:1.6}, salon:{y:3.2} },
-vl80cargo: { name:"ВЛ80К (Грузовой)",      maxSpeed:110, accel:16, brake:20, wagons:8,  legacy:'freight',   locoColor:0x37474f, wagonColor:0x6d4c41, cab:{x:-.5,y:3.5,z:1.5}, salon:{y:3.2} },
+документ . getElementById ( 'загрузка' ) . innerHTML = "Ошибка загрузки 3D-движка. Проверка интернет." ;
+}  еще  {
+const  VIS = 2.5 ;
+// cab = глаза машиниста (x вбок, y высота над рельсами, z от носа назад); салон = высота глаз в салоне
+const  TRAINS = {
+грузоперевозки :    {  name : "2ТЭ116 (Грузовой)" ,      maxSpeed ​​: 90 ,   accel : 14 , brake : 18 , wagons : 6 ,   legacy : 'freight' ,    locoColor : 0x1b5e20 , wagonColor : 0x6d4c41 , cab : { x :- .5 , y : 4.0 , z : 1.6 } , salon : { y : 3.2 }  } ,
+vl80cargo : {  name : "ВЛ80К (Грузовой)" ,       maxSpeed ​​: 110 , accel : 16 , brake : 20 , wagons : 8 ,   legacy : 'freight' ,    locoColor : 0x37474f , wagonColor : 0x6d4c41 , cab : { x :- .5 , y : 3.5 , z : 1.5 } , salon : { y : 3.2 }  } ,
 vl80pass:  { name:"ВЛ80К (Пассажирский)",  maxSpeed:110, accel:18, brake:22, wagons:4,  legacy:'passenger', locoColor:0x37474f, wagonColor:0x1565c0, cab:{x:-.5,y:3.5,z:1.5}, salon:{y:2.6} },
 passenger: { name:"ЭД4М (Электричка)",     maxSpeed:130, accel:24, brake:28, wagons:5,  legacy:'passenger', locoColor:0xb71c1c, wagonColor:0x1565c0, cab:{x:0,y:3.6,z:1.6},   salon:{y:3.0} },
 ep2d:      { name:"ЭП2Д",                  maxSpeed:130, accel:26, brake:30, wagons:5,  legacy:'passenger', locoColor:0xeeeeee, wagonColor:0xe0e0e0, cab:{x:-.5,y:3.0,z:2.4}, salon:{y:2.7}, fixed:true },
